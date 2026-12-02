@@ -262,6 +262,7 @@ let sess = {
   paused   : false,
   step     : -1,
   breakAcc : 0,
+  inBreak  : false,
   // session stopwatch (today's goal timer)
   sessionStart  : 0,   // Date.now() when session started
   sessionPaused : 0,   // accumulated ms while paused
@@ -1309,30 +1310,89 @@ function renderGoalAppreciationCard() {
 window.renderGoalAppreciationCard = renderGoalAppreciationCard;
 
 
-/* ── Screen Wake Lock ────────────────────────────────────────── */
+/* ── Screen Wake Lock & Continuous Display Engine ───────────── */
 let wakeLock = null;
+let wakeLockHeartbeat = null;
+
+function shouldKeepScreenAwake() {
+  // 1. Practice session actively progressing (not paused)
+  if (typeof sess !== "undefined" && sess) {
+    if (sess.active && !sess.paused) return true;
+    if (sess.inBreak) return true;
+  }
+  // 2. Break Overlay / Manache Shlok sanctuary active
+  const breakOv = document.getElementById("break-ov");
+  if (breakOv && breakOv.classList.contains("show")) return true;
+
+  if (typeof window.ManacheShlokEngine !== "undefined" && 
+      window.ManacheShlokEngine && 
+      typeof window.ManacheShlokEngine.isPlaying === "function" && 
+      window.ManacheShlokEngine.isPlaying()) {
+    return true;
+  }
+
+  // 3. Daily Bhagavad Gita Shloka screen active at start
+  const gitaModal = document.getElementById("gita-modal");
+  if (gitaModal && (gitaModal.classList.contains("show") || (gitaModal.style && gitaModal.style.display === "flex"))) {
+    return true;
+  }
+
+  // 4. Guided Pranayama Breathwork session active
+  const pranaOv = document.getElementById("prana-ov");
+  if ((typeof pranaState !== "undefined" && pranaState && pranaState.active) || 
+      (pranaOv && pranaOv.classList.contains("show"))) {
+    return true;
+  }
+
+  return false;
+}
+window.shouldKeepScreenAwake = shouldKeepScreenAwake;
 
 async function acquireWakeLock() {
   if (!('wakeLock' in navigator)) return; // not supported
   try {
+    if (wakeLock !== null && !wakeLock.released) return; // already active and holding
     wakeLock = await navigator.wakeLock.request('screen');
     wakeLock.addEventListener('release', () => {
       wakeLock = null;
-      // Re-acquire if session still active (OS released it on tab-hide)
+      // Auto re-acquire if app is visible and workout / break / shloka is still active
+      if (document.visibilityState === 'visible' && shouldKeepScreenAwake()) {
+        setTimeout(() => { acquireWakeLock(); }, 500);
+      }
     });
-    setStatus('Screen will stay on during practice');
+    console.log('[Surya] Screen Wake Lock successfully acquired (practice/break/shloka).');
+    if (typeof setStatus === 'function') setStatus('Screen will stay on during practice & breaks');
   } catch(e) {
-    // Low battery or other OS refusal — silent fail, not critical
-    console.warn('Wake lock denied:', e.message);
+    console.warn('[Surya] Screen Wake lock request denied/error:', e.message);
+  }
+
+  // Active watchdog heartbeat: re-verifies lock every 10 seconds during active flows
+  if (!wakeLockHeartbeat) {
+    wakeLockHeartbeat = setInterval(() => {
+      if (document.visibilityState === 'visible' && shouldKeepScreenAwake()) {
+        if (!wakeLock || wakeLock.released) {
+          console.log('[Surya] Watchdog: re-acquiring wake lock for active practice/break...');
+          acquireWakeLock();
+        }
+      }
+    }, 10000);
   }
 }
+window.acquireWakeLock = acquireWakeLock;
 
 async function releaseWakeLock() {
+  // Never release if active break, Manache Shlok, Gita Shloka, or Pranayama needs screen
+  if (shouldKeepScreenAwake()) {
+    console.log('[Surya] releaseWakeLock deferred: screen still needed for ongoing break/shloka/sets.');
+    return;
+  }
   if (wakeLock) {
     try { await wakeLock.release(); } catch(e) {}
     wakeLock = null;
+    console.log('[Surya] Screen Wake Lock safely released.');
   }
 }
+window.releaseWakeLock = releaseWakeLock;
 
 // Re-acquire when app comes back to foreground (OS auto-releases on hide)
 // visibilitychange handled in unified handler below
@@ -1530,6 +1590,10 @@ function handleMainBtn(e) {
       } catch(e){}
     }
 
+    // Immediately acquire screen wake lock on user start tap gesture
+    // Ensures screen stays on during Shloka recitation, meaning reading, and workout sets
+    try { acquireWakeLock(); } catch(e){}
+
     const lockOv = document.getElementById("app-lock-ov");
     if (lockOv) lockOv.classList.remove("show");
 
@@ -1653,7 +1717,9 @@ function completeSet() {
 
   // Break reminder (every N sets within session)
   if(sess.breakAcc>0 && sess.breakAcc%cfg.breakEvery===0) {
+    sess.inBreak = true;
     finishSession(false);
+    acquireWakeLock(); // Screen must remain awake during break and Manache Shlok recitation
     setTimeout(()=>showBreak(done), 400);
     return;
   }
@@ -1977,6 +2043,7 @@ function resetSession() {
     saveAll();
   }
   clearPoseTimer(); stopClock();
+  sess.inBreak = false;
   releaseWakeLock();
   hideDndBanner();
   sess.active=false; sess.paused=false; sess.step=-1;
@@ -1988,6 +2055,9 @@ function resetSession() {
 
 /* ── Break overlay (Manache Shlok Sanctuary & Mindful Rest) ────── */
 function showBreak(n) {
+  sess.inBreak = true;
+  acquireWakeLock(); // Screen must stay awake during sacred break
+
   const breakNum = (data.manacheBreakCount || 0) + 1;
   data.manacheBreakCount = breakNum;
   saveAll();
@@ -2015,6 +2085,7 @@ function showBreak(n) {
 }
 
 function continueAfterBreak() {
+  sess.inBreak = false;
   if (window.ManacheShlokEngine) {
     window.ManacheShlokEngine.stop();
   }

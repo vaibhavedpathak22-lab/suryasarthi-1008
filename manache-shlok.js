@@ -155,6 +155,7 @@
     },
     {
       num: 12,
+      availableSingers: ["suresh"],
       theme: "काळाचे भय व कुवासना त्याग (The Transience of Life & Renouncing Ego)",
       lines: [
         "मना सांग पा रावणा काय झाले ।",
@@ -353,12 +354,13 @@
               activeIdx = 3;
             }
           } else {
-            // Suresh Wadkar Shlok 2 to 12 (dur 27.9s each)
-            if (t < 7.0) {
+            // Suresh Wadkar Shlok 2 to 12 (cleanly sliced to exact verse boundaries)
+            const seg = (d > 0) ? (d / 4) : 6.4;
+            if (t < seg) {
               activeIdx = 0;
-            } else if (t < 14.0) {
+            } else if (t < seg * 2) {
               activeIdx = 1;
-            } else if (t < 21.0) {
+            } else if (t < seg * 3) {
               activeIdx = 2;
             } else {
               activeIdx = 3;
@@ -448,6 +450,81 @@
     tryPlayCandidate(0);
   }
 
+  // ── 3b. Daily Non-Repeating Shuffled Rotation Helper ──
+  function getLocalTodayKey() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  }
+
+  function shuffleArray(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = a[i];
+      a[i] = a[j];
+      a[j] = tmp;
+    }
+    return a;
+  }
+
+  function buildFreshDailyQueue(total, avoidFirst, prevQueue) {
+    const base = [];
+    for (let i = 1; i <= total; i++) base.push(i);
+
+    let candidate = shuffleArray(base);
+    for (let attempt = 0; attempt < 15; attempt++) {
+      const isSequential = candidate.every((v, idx) => v === idx + 1);
+      const sameAsPrev = Array.isArray(prevQueue) && prevQueue.length === candidate.length &&
+        candidate.every((v, idx) => v === prevQueue[idx]);
+      const repeatsLast = (total > 1 && avoidFirst && candidate[0] === avoidFirst);
+      if (!isSequential && !sameAsPrev && !repeatsLast) break;
+      candidate = shuffleArray(base);
+    }
+    return candidate;
+  }
+
+  function getNextDailyShlokaNum() {
+    const total = MANACHE_SHLOKAS.length;
+    const today = getLocalTodayKey();
+    const storageKey = "surya_manache_daily_plan";
+    let plan = null;
+
+    try {
+      const raw = localStorage.getItem(storageKey);
+      if (raw) plan = JSON.parse(raw);
+    } catch (e) { }
+
+    if (!plan || !Array.isArray(plan.queue) || plan.queue.length !== total || plan.date !== today) {
+      const lastPlayed = plan && plan.lastPlayed ? plan.lastPlayed : null;
+      const prevQueue = plan && Array.isArray(plan.queue) ? plan.queue : null;
+      plan = {
+        date: today,
+        queue: buildFreshDailyQueue(total, lastPlayed, prevQueue),
+        cursor: 0,
+        lastPlayed: lastPlayed
+      };
+    }
+
+    if (typeof plan.cursor !== "number" || plan.cursor >= plan.queue.length || plan.cursor < 0) {
+      plan.queue = buildFreshDailyQueue(total, plan.lastPlayed, plan.queue);
+      plan.cursor = 0;
+    }
+
+    const chosen = plan.queue[plan.cursor];
+    plan.cursor += 1;
+    plan.lastPlayed = chosen;
+
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(plan));
+      localStorage.setItem("surya_manache_shlok_idx", String(chosen));
+    } catch (e) { }
+
+    return chosen;
+  }
+
   // ── 4. Public Engine Controller ──
   const ManacheShlokEngine = {
     getAllShlokas: function () {
@@ -466,6 +543,10 @@
     getSingerForBreak: function (breakCount) {
       const count = parseInt(breakCount, 10) || 1;
       return (count % 2 === 1) ? "lata" : "suresh";
+    },
+
+    isPlaying: function () {
+      return !!_isPlaying;
     },
 
     unlockAudio: unlockAudio,
@@ -488,6 +569,13 @@
       _isPlaying = true;
       _isSample = !!options.isSample;
 
+      // Keep mobile screen awake throughout sacred Manache Shlok recitation & break
+      if (typeof acquireWakeLock === "function") {
+        try { acquireWakeLock(); } catch(e){}
+      } else if (typeof window.acquireWakeLock === "function") {
+        try { window.acquireWakeLock(); } catch(e){}
+      }
+
       if (_autoContinueTimer) {
         clearInterval(_autoContinueTimer);
         _autoContinueTimer = null;
@@ -497,23 +585,22 @@
       if (breakOv) breakOv.classList.add("show");
 
       const breakNum = options.breakNumber || 1;
-      _currentSinger = options.singer || this.getSingerForBreak(breakNum);
-      const singer = SINGERS[_currentSinger];
+      let chosenSinger = options.singer || this.getSingerForBreak(breakNum);
 
       let shlokIdx = options.shlokaNum;
       if (!shlokIdx) {
-        let savedIdx = 1;
-        try {
-          savedIdx = parseInt(localStorage.getItem("surya_manache_shlok_idx") || "1", 10);
-        } catch (e) { }
-        shlokIdx = savedIdx;
+        shlokIdx = getNextDailyShlokaNum();
       }
       _currentShloka = this.getShloka(shlokIdx);
 
-      try {
-        const nextIdx = (shlokIdx % MANACHE_SHLOKAS.length) + 1;
-        localStorage.setItem("surya_manache_shlok_idx", nextIdx.toString());
-      } catch (e) { }
+      // Guarantee exact text-to-voice match: if this shloka only has specific singers, use one of them
+      if (Array.isArray(_currentShloka.availableSingers) && _currentShloka.availableSingers.length > 0) {
+        if (!_currentShloka.availableSingers.includes(chosenSinger)) {
+          chosenSinger = _currentShloka.availableSingers[0];
+        }
+      }
+      _currentSinger = chosenSinger;
+      const singer = SINGERS[_currentSinger];
 
       _onCompleteCallback = options.onComplete || null;
 
@@ -584,8 +671,22 @@
 
       const lataPill = document.getElementById("manache-pill-lata");
       const sureshPill = document.getElementById("manache-pill-suresh");
-      if (lataPill) lataPill.classList.toggle("active", singer.id === "lata");
-      if (sureshPill) sureshPill.classList.toggle("active", singer.id === "suresh");
+      const allowedSingers = Array.isArray(shloka.availableSingers) ? shloka.availableSingers : ["lata", "suresh"];
+      if (lataPill) {
+        lataPill.classList.toggle("active", singer.id === "lata");
+        const lataAllowed = allowedSingers.includes("lata");
+        lataPill.disabled = !lataAllowed;
+        lataPill.style.opacity = lataAllowed ? "1" : "0.4";
+        lataPill.style.cursor = lataAllowed ? "pointer" : "not-allowed";
+        lataPill.title = lataAllowed ? "" : "हा श्लोक केवळ सुरेश वाडकर यांच्या आवाजात उपलब्ध आहे";
+      }
+      if (sureshPill) {
+        sureshPill.classList.toggle("active", singer.id === "suresh");
+        const sureshAllowed = allowedSingers.includes("suresh");
+        sureshPill.disabled = !sureshAllowed;
+        sureshPill.style.opacity = sureshAllowed ? "1" : "0.4";
+        sureshPill.style.cursor = sureshAllowed ? "pointer" : "not-allowed";
+      }
 
       const statusEl = document.getElementById("manache-auto-msg");
       if (statusEl) {
@@ -611,7 +712,7 @@
         if (statusEl) {
           statusEl.innerHTML = `
             <span style="color:#10B981;font-weight:700;">✅ नमुना श्लोक संपन्न (Sample Complete)!</span>
-            &nbsp;<button type="button" onclick="if(window.ManacheShlokEngine) window.ManacheShlokEngine.stop(); const b=document.getElementById('break-ov'); if(b) b.classList.remove('show');" style="background:#F59E0B;border:none;border-radius:6px;padding:3px 10px;font-size:12px;font-weight:800;cursor:pointer;color:#000;">✕ बंद करा (Close)</button>
+            &nbsp;<button type="button" onclick="if(window.ManacheShlokEngine) window.ManacheShlokEngine.stop(); const b=document.getElementById('break-ov'); if(b) b.classList.remove('show'); if(typeof sess!=='undefined') sess.inBreak=false; if(typeof releaseWakeLock==='function') releaseWakeLock(); else if(typeof window.releaseWakeLock==='function') window.releaseWakeLock();" style="background:#F59E0B;border:none;border-radius:6px;padding:3px 10px;font-size:12px;font-weight:800;cursor:pointer;color:#000;">✕ बंद करा (Close)</button>
           `;
         }
         if (progEl) progEl.style.width = "100%";
@@ -654,6 +755,9 @@
 
     switchSinger: function (singerKey) {
       if (!_isPlaying || _currentSinger === singerKey) return;
+      if (_currentShloka && Array.isArray(_currentShloka.availableSingers) && !_currentShloka.availableSingers.includes(singerKey)) {
+        return;
+      }
       _currentSinger = singerKey;
       if (_autoContinueTimer) {
         clearInterval(_autoContinueTimer);
@@ -684,6 +788,11 @@
 
     playSample: function (singerKey) {
       unlockAudio();
+      if (typeof acquireWakeLock === "function") {
+        try { acquireWakeLock(); } catch(e){}
+      } else if (typeof window.acquireWakeLock === "function") {
+        try { window.acquireWakeLock(); } catch(e){}
+      }
       const singer = singerKey || _currentSinger || "lata";
       this.stop();
       const breakOv = document.getElementById("break-ov");
@@ -710,11 +819,37 @@
       }
       stopCurrentAudio();
       highlightLine(-1);
+
+      // Release wake lock only if no other active workout flow requires it
+      if (typeof shouldKeepScreenAwake === "function" ? !shouldKeepScreenAwake() : (typeof window.shouldKeepScreenAwake === "function" && !window.shouldKeepScreenAwake())) {
+        if (typeof releaseWakeLock === "function") {
+          try { releaseWakeLock(); } catch(e){}
+        } else if (typeof window.releaseWakeLock === "function") {
+          try { window.releaseWakeLock(); } catch(e){}
+        }
+      }
     }
   };
 
   // Expose to window
   window.ManacheShlokEngine = ManacheShlokEngine;
+// Global direct wrappers for HTML onclick resilience
+window.switchSinger = function(singer) {
+  if (window.ManacheShlokEngine && typeof window.ManacheShlokEngine.switchSinger === 'function') {
+    window.ManacheShlokEngine.switchSinger(singer);
+  }
+};
+window.replayCurrentShloka = function() {
+  if (window.ManacheShlokEngine && typeof window.ManacheShlokEngine.replayCurrentShloka === 'function') {
+    window.ManacheShlokEngine.replayCurrentShloka();
+  }
+};
+window.autoContinueNextSets = function() {
+  if (window.ManacheShlokEngine && typeof window.ManacheShlokEngine.autoContinueNextSets === 'function') {
+    window.ManacheShlokEngine.autoContinueNextSets();
+  }
+};
+
   window.playManacheShlokSample = function (singer) {
     if (window.ManacheShlokEngine) {
       window.ManacheShlokEngine.playSample(singer);

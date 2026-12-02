@@ -290,6 +290,13 @@ function snoozeAlarm(min) {
 let _gitaAutoStartTimer = null;
 
 function showGitaQuoteModal(autoStartPracticeOnFinish = false) {
+  // Keep mobile screen awake while reading or listening to the sacred Gita Shloka at start
+  if (typeof acquireWakeLock === "function") {
+    try { acquireWakeLock(); } catch(e){}
+  } else if (typeof window.acquireWakeLock === "function") {
+    try { window.acquireWakeLock(); } catch(e){}
+  }
+
   // Close any open diet modal or settings drawer
   const dietModal = document.getElementById("diet-modal");
   if (dietModal) {
@@ -378,6 +385,14 @@ function closeGitaQuoteModal() {
     modal.classList.remove("show");
   }
   qClear();
+  // Safely release wake lock only if no other active workout flow needs screen
+  if (typeof shouldKeepScreenAwake === "function" ? !shouldKeepScreenAwake() : (typeof window.shouldKeepScreenAwake === "function" && !window.shouldKeepScreenAwake())) {
+    if (typeof releaseWakeLock === "function") {
+      try { releaseWakeLock(); } catch(e){}
+    } else if (typeof window.releaseWakeLock === "function") {
+      try { window.releaseWakeLock(); } catch(e){}
+    }
+  }
 }
 
 function speakCurrentGitaQuote(onComplete) {

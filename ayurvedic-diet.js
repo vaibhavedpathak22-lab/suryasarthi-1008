@@ -1462,11 +1462,17 @@ navigator.serviceWorker && navigator.serviceWorker.addEventListener("message", e
 // ── UNIFIED visibilitychange — one handler, no duplicates ──────
 document.addEventListener("visibilitychange", async () => {
   if (document.visibilityState !== "visible") return;
-  // 1. Re-acquire wake lock if session active OR Pranayama is active/open
+  // 1. Re-acquire wake lock if session active, Pranayama active, or Break / Manache Shlok / Gita modal active
   const pranaOv = document.getElementById("prana-ov");
-  const isPranaOpen = pranaState.active || (pranaOv && pranaOv.classList.contains("show"));
-  if ((sess.active && !sess.paused) || isPranaOpen) {
-    await acquireWakeLock();
+  const isPranaOpen = (typeof pranaState !== "undefined" && pranaState.active) || (pranaOv && pranaOv.classList.contains("show"));
+  const shouldStayAwake = (typeof shouldKeepScreenAwake === "function") ? shouldKeepScreenAwake() : (typeof window.shouldKeepScreenAwake === "function" ? window.shouldKeepScreenAwake() : false);
+  
+  if (shouldStayAwake || (typeof sess !== "undefined" && sess && sess.active && !sess.paused) || isPranaOpen) {
+    if (typeof acquireWakeLock === "function") {
+      await acquireWakeLock();
+    } else if (typeof window.acquireWakeLock === "function") {
+      await window.acquireWakeLock();
+    }
   }
   // 2. Check if goal needs rolling over (12 AM Midnight rule)
   checkMidnightRollover();
