@@ -1,7 +1,7 @@
-/* Service Worker — surya-v159
+/* Service Worker — surya-v162
    Forces immediate activation so new files are served right away.
    Cache-busted by version string in cache name. */
-const C = "surya-v159";
+const C = "surya-v162";
 const A = [
   "./", "./index.html",
   "./privacy.html", "./app.js",
@@ -12,7 +12,12 @@ const A = [
   "./manifest.json", "./favicon.ico",
   "./icon-192.png", "./icon-512.png",
   "./icon-maskable-192.png", "./icon-maskable-512.png",
-  // 30s Master Workout Reel assets (MR, HI, EN)
+  // 48s Dynamic Master Workout Reel Audio Kits & BGM (MR, HI, EN)
+  "./audio/reel/bgm_48s.mp3",
+  "./audio/reel/bgm_30s.mp3",
+  "./audio/reel/kit_mr.mp3",
+  "./audio/reel/kit_hi.mp3",
+  "./audio/reel/kit_en.mp3",
   "./audio/suryasarthi_reel_30s_voice_bgm.mp3",
   "./audio/suryasarthi_reel_30s_voice_bgm_hi.mp3",
   "./audio/suryasarthi_reel_30s_voice_bgm_en.mp3",

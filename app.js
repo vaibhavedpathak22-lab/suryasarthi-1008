@@ -325,6 +325,11 @@ function todayCalories() {
   const done = todayDone();
   return calcSetCalories(done, 5, cfg.userWeight || 66);
 }
+window.getSadhanaData = () => data;
+window.todayDone = todayDone;
+window.todayGoal = todayGoal;
+window.todayCalories = todayCalories;
+window.calcSetCalories = calcSetCalories;
 
 function totalCalories() {
   let totalFromHistory = 0;
@@ -1692,11 +1697,25 @@ function completeSet() {
     const mCount = data.totalAllTime;
     setTimeout(() => {
       const name = cfg.userName || "Vaibhav";
+      const today = todayKey();
+      const tMs = (data.history && data.history[today]) ? (data.history[today].timeMs || 0) : 0;
+      const pMs = ((data.history && data.history[today]) ? (data.history[today].pranaMs || 0) : 0) +
+        ((typeof pranaState !== "undefined" && pranaState.active && typeof pranaElapsedTotalMs === "function") ? pranaElapsedTotalMs() : 0);
+      const pMins = pMs > 0 ? Math.round(pMs / 60000) : 0;
+      const tGoal = todayGoal();
+      const nextGoal = done >= tGoal ? Math.min(tGoal + (cfg.dailyIncrease || 4), cfg.maxSets || 108) : tGoal;
       speakText("Congratulations " + name + "! Incredible milestone achieved: " + mCount + " total Surya Namaskara completed!");
       autoGenerateWorkoutReel({
         type: "lifetime_milestone",
         todaySets: done,
+        todayGoal: tGoal,
+        nextGoal: nextGoal,
         totalSets: mCount,
+        streakDays: computeStreak(),
+        calories: Math.round(todayCalories()),
+        durationMs: tMs,
+        pranaMs: pMs,
+        pranaMinutes: pMins,
         name: name
       });
     }, 1500);
@@ -3664,25 +3683,29 @@ function closePranayama() {
   document.getElementById("prana-ov").classList.remove("show");
   updateDietPlanButtonLockUI();
 
-  // AUTO-GENERATE 30s REEL: Triggered specifically after user closes Dhyana / Pranayama screen!
+  // AUTO-GENERATE 48s REEL: Triggered specifically after user closes Dhyana / Pranayama screen!
   if (cfg.autoReelOn !== false) {
     setTimeout(() => {
       if (typeof autoGenerateWorkoutReel === "function") {
         const today = todayKey();
-        const tSets = (typeof todayDone === "function" && todayDone() > 0) ? todayDone() : 12;
+        const tSets = (typeof todayDone === "function") ? todayDone() : 0;
+        const tGoal = (typeof todayGoal === "function") ? todayGoal() : 12;
+        const nextGoal = tSets >= tGoal ? Math.min(tGoal + (cfg.dailyIncrease || 4), cfg.maxSets || 108) : tGoal;
         const totSets = (typeof data !== "undefined" && data.totalAllTime) ? data.totalAllTime : tSets;
         const uName = (typeof cfg !== "undefined" && cfg.userName && cfg.userName.trim()) ? cfg.userName : "Vaibhav";
         const strk = typeof computeStreak === "function" ? computeStreak() : 1;
-        const cal = (typeof todayCalories === "function" && todayCalories() > 0)
+        const cal = (typeof todayCalories === "function")
           ? Math.round(todayCalories())
-          : Math.round((8.0 * 3.5 * ((typeof cfg !== "undefined" && cfg.userWeight) || 66)) / 200 * tSets);
+          : Math.round(calcSetCalories(tSets, 5, (typeof cfg !== "undefined" && cfg.userWeight) || 66));
         const tMs = (typeof data !== "undefined" && data.history && data.history[today]) ? (data.history[today].timeMs || 0) : 0;
         const pMs = (typeof data !== "undefined" && data.history && data.history[today]) ? (data.history[today].pranaMs || 0) : 0;
-        const pMins = Math.max(1, Math.round(pMs / 60000)) || (cfg.pranayamaMinutes || 35);
+        const pMins = pMs > 0 ? Math.round(pMs / 60000) : 0;
 
         autoGenerateWorkoutReel({
           type: "dhyana_session_complete",
           todaySets: tSets,
+          todayGoal: tGoal,
+          nextGoal: nextGoal,
           totalSets: totSets,
           streakDays: strk,
           calories: cal,
@@ -4058,7 +4081,7 @@ if(resetDataBtn) resetDataBtn.addEventListener("click", () => {
 
 /* ── PWA & Self-Healing Lifecycle Engine ─────────────────────── */
 let deferredPrompt = null;
-const CURRENT_CACHE_NAME = "surya-v139";
+const CURRENT_CACHE_NAME = "surya-v162";
 
 // Check standalone state across all browsers
 function checkIsStandalone() {
@@ -4227,6 +4250,7 @@ if ("serviceWorker" in navigator) {
 
       let refreshing = false;
       navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if (window.isGeneratingReel) return;
         if(!refreshing) { refreshing = true; location.reload(); }
       });
     } catch(e) {
@@ -6295,8 +6319,8 @@ window.downloadStatusVideo = downloadStatusVideo;
    MULTI-USER AUTH & SQLITE SYNC ENGINE (Dedicated Port 8088)
    Guarantees strict per-user privacy & admin data portal
 ═══════════════════════════════════════════════════════════════ */
-let currentUser = null;
-let authToken = "";
+var currentUser = null;
+var authToken = "";
 try {
   authToken = (typeof localStorage !== "undefined") ? (localStorage.getItem("surya_auth_token") || "") : "";
 } catch(e){}
@@ -6824,7 +6848,7 @@ async function downloadReelVideo() {
   if (dlBtn) dlBtn.innerHTML = "📥 Saved MP4 to Gallery! 100% ✓";
 
   const isImg = window.generatedReelBlob.type.startsWith("image/");
-  const ext = isImg ? "png" : "mp4";
+  const ext = isImg ? "png" : (window.generatedReelBlob.type.includes("webm") ? "webm" : "mp4");
   const fileName = `SuryaNamaskara_Workout_Reel_${Date.now()}.${ext}`;
 
   // Direct Browser MP4 File Download
@@ -6910,25 +6934,33 @@ function cleanupOldWorkoutReels() {
 window.cleanupOldWorkoutReels = cleanupOldWorkoutReels;
 
 function handleOpenReelClick() {
-  const tSets = (typeof todayDone === "function" && todayDone() > 0) ? todayDone() : 12;
+  const today = (typeof todayKey === "function") ? todayKey() : new Date().toISOString().slice(0, 10);
+  const tSets = (typeof todayDone === "function") ? todayDone() : 0;
+  const tGoal = (typeof todayGoal === "function") ? todayGoal() : 12;
+  const nextGoal = tSets >= tGoal ? Math.min(tGoal + ((typeof cfg !== "undefined" && cfg.dailyIncrease) ? cfg.dailyIncrease : 4), (typeof cfg !== "undefined" && cfg.maxSets) ? cfg.maxSets : 108) : tGoal;
   const totSets = (typeof data !== "undefined" && data.totalAllTime) ? data.totalAllTime : tSets;
   const uName = (typeof cfg !== "undefined" && cfg.userName && cfg.userName.trim()) ? cfg.userName : "Vaibhav";
+  const uWeight = (typeof cfg !== "undefined" && cfg.userWeight) ? cfg.userWeight : 66;
   const strk = typeof computeStreak === "function" ? computeStreak() : 1;
-  const cal = (typeof todayCalories === "function" && todayCalories() > 0)
+  const cal = (typeof todayCalories === "function")
     ? Math.round(todayCalories())
-    : Math.round((8.0 * 3.5 * ((typeof cfg !== "undefined" && cfg.userWeight) || 66)) / 200 * tSets);
-  const tMs = (typeof data !== "undefined" && data.history && typeof todayKey === "function" && data.history[todayKey()])
-    ? (data.history[todayKey()].timeMs || 0)
+    : Math.round(calcSetCalories(tSets, 5, uWeight));
+  const tMs = (typeof data !== "undefined" && data.history && data.history[today])
+    ? (data.history[today].timeMs || 0)
     : 0;
 
-  const pMs = (typeof data !== "undefined" && data.history && data.history[todayKey()])
-    ? (data.history[todayKey()].pranaMs || 0)
-    : 0;
-  const pMins = Math.max(1, Math.round(pMs / 60000)) || (cfg.pranayamaMinutes || 35);
+  const pMs = ((typeof data !== "undefined" && data.history && data.history[today])
+    ? (data.history[today].pranaMs || 0)
+    : 0) + ((typeof pranaState !== "undefined" && pranaState.active && typeof pranaElapsedTotalMs === "function") ? pranaElapsedTotalMs() : 0);
+  const pMins = pMs > 0 ? Math.round(pMs / 60000) : 0;
+  const pSecTot = Math.max(0, Math.round(pMs / 1000));
+  const tSecTot = Math.max(0, Math.round(tMs / 1000));
 
   const payload = {
     type: "goal_complete",
     todaySets: tSets,
+    todayGoal: tGoal,
+    nextGoal: nextGoal,
     totalSets: totSets,
     streakDays: strk,
     calories: cal,
@@ -6938,9 +6970,13 @@ function handleOpenReelClick() {
     name: uName
   };
 
-  if (window.generatedReelBlob) {
+  const langKey = (typeof resolveReelLanguage === "function") ? resolveReelLanguage(payload) : ((cfg && cfg.reelLang) || "mr");
+  const sig = `${today}_${tSets}_${tGoal}_${nextGoal}_${totSets}_${cal}_${tSecTot}_${pSecTot}_${uWeight}_${langKey}`;
+
+  if (window.generatedReelBlob && window._generatedReelSig === sig) {
     showReelSocialModal(payload);
   } else if (typeof autoGenerateWorkoutReel === "function") {
+    window.generatedReelBlob = null;
     if (typeof setStatus === "function") setStatus("Generating Workout Reel...");
     autoGenerateWorkoutReel(payload);
   }

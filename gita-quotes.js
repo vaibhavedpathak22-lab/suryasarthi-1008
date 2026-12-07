@@ -228,35 +228,38 @@ const GITA_QUOTES = [
   }
 ];
 
-function getDailyGitaQuote() {
+function getDailyGitaQuoteIndex() {
   const d = new Date();
   const start = new Date(d.getFullYear(), 0, 0);
   const diff = d - start;
   const oneDay = 1000 * 60 * 60 * 24;
   const dayOfYear = Math.floor(diff / oneDay);
-  const idx = Math.abs(dayOfYear) % GITA_QUOTES.length;
-  return GITA_QUOTES[idx];
+  return Math.abs(dayOfYear) % GITA_QUOTES.length;
+}
+
+function getDailyGitaQuote() {
+  return GITA_QUOTES[getDailyGitaQuoteIndex()];
 }
 
 function getQuoteMeaning(quote, langOverride) {
-  if(!quote) quote = getDailyGitaQuote();
+  if (!quote) quote = getDailyGitaQuote();
   const lang = langOverride || cfg.quoteLang || cfg.pranaLang || "hi";
-  if(lang === "mr") return quote.mr || quote.hi || quote.en;
-  if(lang === "en") return quote.en || quote.hi;
+  if (lang === "mr") return quote.mr || quote.hi || quote.en;
+  if (lang === "en") return quote.en || quote.hi;
   return quote.hi || quote.en;
 }
 
 function setGitaQuoteLanguage(lang) {
-  if(!lang || !["hi", "mr", "en"].includes(lang)) return;
+  if (!lang || !["hi", "mr", "en"].includes(lang)) return;
   cfg.quoteLang = lang;
-  
-  const qlEl = document.getElementById("cfg-quote-lang"); if(qlEl) qlEl.value = lang;
-  const mqEl = document.getElementById("modal-quote-lang"); if(mqEl) mqEl.value = lang;
+
+  const qlEl = document.getElementById("cfg-quote-lang"); if (qlEl) qlEl.value = lang;
+  const mqEl = document.getElementById("modal-quote-lang"); if (mqEl) mqEl.value = lang;
 
   const quote = getDailyGitaQuote();
   const meaning = getQuoteMeaning(quote, lang);
-  const gmEl = document.getElementById("gita-meaning"); if(gmEl) gmEl.textContent = meaning;
-  
+  const gmEl = document.getElementById("gita-meaning"); if (gmEl) gmEl.textContent = meaning;
+
   saveAll();
 }
 
@@ -292,9 +295,9 @@ let _gitaAutoStartTimer = null;
 function showGitaQuoteModal(autoStartPracticeOnFinish = false) {
   // Keep mobile screen awake while reading or listening to the sacred Gita Shloka at start
   if (typeof acquireWakeLock === "function") {
-    try { acquireWakeLock(); } catch(e){}
+    try { acquireWakeLock(); } catch (e) { }
   } else if (typeof window.acquireWakeLock === "function") {
-    try { window.acquireWakeLock(); } catch(e){}
+    try { window.acquireWakeLock(); } catch (e) { }
   }
 
   // Close any open diet modal or settings drawer
@@ -314,7 +317,7 @@ function showGitaQuoteModal(autoStartPracticeOnFinish = false) {
     dr.classList.remove("show");
   }
 
-  if(_gitaAutoStartTimer) {
+  if (_gitaAutoStartTimer) {
     clearTimeout(_gitaAutoStartTimer);
     _gitaAutoStartTimer = null;
   }
@@ -324,23 +327,23 @@ function showGitaQuoteModal(autoStartPracticeOnFinish = false) {
   const meaning = getQuoteMeaning(quote, lang);
   const goal = typeof todayGoal === "function" ? todayGoal() : ((typeof data !== "undefined" && data.baseGoal) ? data.baseGoal : 32);
 
-  const grEl = document.getElementById("gita-ref"); if(grEl) grEl.textContent = quote.ref;
-  const gsEl = document.getElementById("gita-shloka"); if(gsEl) gsEl.innerHTML = quote.sanskrit.replace(/\n/g, "<br>");
-  const gmEl = document.getElementById("gita-meaning"); if(gmEl) gmEl.textContent = meaning;
-  const gtEl = document.getElementById("gita-target-pill"); if(gtEl) gtEl.textContent = "🎯 Today's Target: " + goal + " Rounds";
+  const grEl = document.getElementById("gita-ref"); if (grEl) grEl.textContent = quote.ref;
+  const gsEl = document.getElementById("gita-shloka"); if (gsEl) gsEl.innerHTML = quote.sanskrit.replace(/\n/g, "<br>");
+  const gmEl = document.getElementById("gita-meaning"); if (gmEl) gmEl.textContent = meaning;
+  const gtEl = document.getElementById("gita-target-pill"); if (gtEl) gtEl.textContent = "🎯 Today's Target: " + goal + " Rounds";
 
-  const qlEl = document.getElementById("cfg-quote-lang"); if(qlEl) qlEl.value = lang;
-  const mqEl = document.getElementById("modal-quote-lang"); if(mqEl) mqEl.value = lang;
+  const qlEl = document.getElementById("cfg-quote-lang"); if (qlEl) qlEl.value = lang;
+  const mqEl = document.getElementById("modal-quote-lang"); if (mqEl) mqEl.value = lang;
 
   const autoBanner = document.getElementById("gita-auto-start-banner");
-  if(autoBanner) {
+  if (autoBanner) {
     autoBanner.style.display = "block";
     autoBanner.innerHTML = "📖 Take your time to read or listen to today's Shloka &amp; Meaning. Tap <strong>'Start Surya Namaskara Now'</strong> whenever you are ready!";
   }
 
   // Ensure Start Surya Namaskara Now button is unlocked for user decision
   const startBtn = document.getElementById("gita-start-btn");
-  if(startBtn) {
+  if (startBtn) {
     startBtn.disabled = false;
     startBtn.style.opacity = "1";
     startBtn.style.cursor = "pointer";
@@ -348,7 +351,7 @@ function showGitaQuoteModal(autoStartPracticeOnFinish = false) {
   }
 
   const modal = document.getElementById("gita-modal");
-  if(modal) {
+  if (modal) {
     modal.style.cssText = "display:flex !important; position:fixed !important; inset:0 !important; z-index:999999 !important; align-items:center !important; justify-content:center !important;";
     modal.classList.add("show");
   }
@@ -375,12 +378,12 @@ function showGitaQuoteModal(autoStartPracticeOnFinish = false) {
 }
 
 function closeGitaQuoteModal() {
-  if(_gitaAutoStartTimer) {
+  if (_gitaAutoStartTimer) {
     clearTimeout(_gitaAutoStartTimer);
     _gitaAutoStartTimer = null;
   }
   const modal = document.getElementById("gita-modal");
-  if(modal) {
+  if (modal) {
     modal.style.display = "none";
     modal.classList.remove("show");
   }
@@ -388,16 +391,16 @@ function closeGitaQuoteModal() {
   // Safely release wake lock only if no other active workout flow needs screen
   if (typeof shouldKeepScreenAwake === "function" ? !shouldKeepScreenAwake() : (typeof window.shouldKeepScreenAwake === "function" && !window.shouldKeepScreenAwake())) {
     if (typeof releaseWakeLock === "function") {
-      try { releaseWakeLock(); } catch(e){}
+      try { releaseWakeLock(); } catch (e) { }
     } else if (typeof window.releaseWakeLock === "function") {
-      try { window.releaseWakeLock(); } catch(e){}
+      try { window.releaseWakeLock(); } catch (e) { }
     }
   }
 }
 
 function speakCurrentGitaQuote(onComplete) {
-  if(!window.speechSynthesis || typeof SpeechSynthesisUtterance === "undefined") {
-    if(onComplete) {
+  if (!window.speechSynthesis || typeof SpeechSynthesisUtterance === "undefined") {
+    if (onComplete) {
       const textLen = (getDailyGitaQuote().sanskrit.length + getQuoteMeaning().length);
       const estDuration = Math.max(7000, textLen * 80);
       setTimeout(onComplete, estDuration);
@@ -406,7 +409,7 @@ function speakCurrentGitaQuote(onComplete) {
   }
 
   // Resume Web Speech API if locked by browser
-  try { window.speechSynthesis.resume(); } catch(e){}
+  try { window.speechSynthesis.resume(); } catch (e) { }
 
   qClear(); // Clear any pending speech queue first
 
@@ -415,7 +418,7 @@ function speakCurrentGitaQuote(onComplete) {
   const meaning = getQuoteMeaning(quote, lang);
 
   const vList = window.speechSynthesis.getVoices() || [];
-  const bestHi = hiVoice || vList.find(v=>v.lang==="hi-IN"&&v.localService) || vList.find(v=>v.lang==="hi-IN") || vList.find(v=>v.lang.startsWith("hi")) || null;
+  const bestHi = hiVoice || vList.find(v => v.lang === "hi-IN" && v.localService) || vList.find(v => v.lang === "hi-IN") || vList.find(v => v.lang.startsWith("hi")) || null;
 
   // 1. Speak Sanskrit Shloka first
   const cleanShloka = quote.sanskrit.replace(/\n/g, " ").replace(/॥/g, ".").replace(/।/g, ", ");
@@ -424,28 +427,28 @@ function speakCurrentGitaQuote(onComplete) {
   uShloka.rate = 0.82;
   uShloka.pitch = 1.0;
   uShloka.volume = 1.0;
-  if(bestHi) uShloka.voice = bestHi;
-  
+  if (bestHi) uShloka.voice = bestHi;
+
   // 2. Speak Meaning in user selected language (Hindi / Marathi / English)
   const uMeaning = new SpeechSynthesisUtterance(meaning);
-  if(lang === "en") {
+  if (lang === "en") {
     uMeaning.lang = "en-IN"; uMeaning.rate = 0.88; uMeaning.volume = 1.0;
-    const ev = vList.find(v=>v.lang==="en-IN") || vList.find(v=>v.lang.startsWith("en")) || null;
-    if(ev) uMeaning.voice = ev;
-  } else if(lang === "mr") {
+    const ev = vList.find(v => v.lang === "en-IN") || vList.find(v => v.lang.startsWith("en")) || null;
+    if (ev) uMeaning.voice = ev;
+  } else if (lang === "mr") {
     uMeaning.lang = "mr-IN"; uMeaning.rate = 0.82; uMeaning.volume = 1.0;
-    const mv = vList.find(v=>v.lang==="mr-IN") || vList.find(v=>v.lang.startsWith("mr")) || bestHi;
-    if(mv) uMeaning.voice = mv;
+    const mv = vList.find(v => v.lang === "mr-IN") || vList.find(v => v.lang.startsWith("mr")) || bestHi;
+    if (mv) uMeaning.voice = mv;
   } else {
     uMeaning.lang = "hi-IN"; uMeaning.rate = 0.82; uMeaning.volume = 1.0;
-    if(bestHi) uMeaning.voice = bestHi;
+    if (bestHi) uMeaning.voice = bestHi;
   }
 
   let completedOnce = false;
   const handleEnd = () => {
-    if(completedOnce) return;
+    if (completedOnce) return;
     completedOnce = true;
-    if(onComplete) onComplete();
+    if (onComplete) onComplete();
   };
 
   uMeaning.onend = handleEnd;
@@ -456,8 +459,8 @@ function speakCurrentGitaQuote(onComplete) {
 }
 
 function startPracticeFromAlarm() {
-  if(_snoozeTimeout) { clearTimeout(_snoozeTimeout); _snoozeTimeout = null; }
-  if(_gitaAutoStartTimer) { clearTimeout(_gitaAutoStartTimer); _gitaAutoStartTimer = null; }
+  if (_snoozeTimeout) { clearTimeout(_snoozeTimeout); _snoozeTimeout = null; }
+  if (_gitaAutoStartTimer) { clearTimeout(_gitaAutoStartTimer); _gitaAutoStartTimer = null; }
   alarmSnoozeCount = 0;
   qClear(); // Clear quote narration audio before starting practice
   closeGitaQuoteModal();
@@ -485,13 +488,13 @@ function playAlarmBellSound() {
     gain.connect(ctx.destination);
     osc.start();
     osc.stop(ctx.currentTime + 3.0);
-  } catch(e) {}
+  } catch (e) { }
 }
 
 // Global Android Alarm intent bridge
-window.setAndroidAlarm = function(h, m) {
+window.setAndroidAlarm = function (h, m) {
   const hour = h !== undefined ? h : (cfg.alarmHour || 5);
-  const min  = m !== undefined ? m : (cfg.alarmMinute || 0);
+  const min = m !== undefined ? m : (cfg.alarmMinute || 0);
   _tryAndroidAlarm(hour, min);
 };
 
@@ -531,13 +534,13 @@ async function clearAppCacheAndReload() {
 window.clearAppCacheAndReload = clearAppCacheAndReload;
 
 async function requestNotificationPermission() {
-  if(!("Notification" in window)) return false;
-  if(Notification.permission === "granted") return true;
-  if(Notification.permission === "denied") return false;
+  if (!("Notification" in window)) return false;
+  if (Notification.permission === "granted") return true;
+  if (Notification.permission === "denied") return false;
   try {
     const result = await Notification.requestPermission();
     return result === "granted";
-  } catch(e) { return false; }
+  } catch (e) { return false; }
 }
 
 var _notifBlinkInterval = null;
@@ -553,7 +556,7 @@ function blinkAppIconNotification(customTitle) {
 
   // App badge on mobile/PWA
   if ("setAppBadge" in navigator) {
-    try { navigator.setAppBadge(1); } catch (e) {}
+    try { navigator.setAppBadge(1); } catch (e) { }
   }
 
   // Flash tab title
@@ -567,7 +570,7 @@ function blinkAppIconNotification(customTitle) {
       clearInterval(_notifBlinkInterval);
       document.title = origTitle;
       if ("clearAppBadge" in navigator) {
-        try { navigator.clearAppBadge(); } catch (e) {}
+        try { navigator.clearAppBadge(); } catch (e) { }
       }
     }
   }, 800);
@@ -652,16 +655,16 @@ async function testLockscreenNotification() {
 
 // ── Morning greeting: fires when app opened near alarm time ─────
 function checkMorningGreeting() {
-  if(!cfg.alarmOn) return;
-  const now  = new Date();
-  const ah   = cfg.alarmHour   || 5;
-  const am   = cfg.alarmMinute || 0;
-  const alarmToday = new Date(now.getFullYear(),now.getMonth(),now.getDate(),ah,am,0);
+  if (!cfg.alarmOn) return;
+  const now = new Date();
+  const ah = cfg.alarmHour || 5;
+  const am = cfg.alarmMinute || 0;
+  const alarmToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), ah, am, 0);
   const diffMin = (now - alarmToday) / 60000;
-  if(diffMin >= 0 && diffMin <= 60) {
+  if (diffMin >= 0 && diffMin <= 60) {
     const goal = todayGoal();
     const name = cfg.userName || "Vaibhav";
-    setTimeout(()=>speakText(
+    setTimeout(() => speakText(
       "Good morning " + name + "! Time for Surya Namaskara. " +
       "Today's target is " + goal + " rounds. Om Mitraya Namaha."
     ), 1000);
@@ -672,22 +675,22 @@ function checkMorningGreeting() {
 var _alarmTimeout = null;
 
 function msUntilAlarm(h, m) {
-  const now  = new Date();
-  const next = new Date(now.getFullYear(),now.getMonth(),now.getDate(),h,m,0,0);
-  if(next <= now) next.setDate(next.getDate() + 1);  // already passed → tomorrow
+  const now = new Date();
+  const next = new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, m, 0, 0);
+  if (next <= now) next.setDate(next.getDate() + 1);  // already passed → tomorrow
   return next.getTime() - now.getTime();
 }
 
 function fmtAlarmTime(h, m) {
   const ampm = h >= 12 ? "PM" : "AM";
-  const hh   = h % 12 || 12;
-  return hh + ":" + String(m).padStart(2,"0") + " " + ampm;
+  const hh = h % 12 || 12;
+  return hh + ":" + String(m).padStart(2, "0") + " " + ampm;
 }
 
 function fireAlarm(isSnooze = false) {
-  if(!cfg.alarmOn && !isSnooze) { scheduleAlarm(); return; }
+  if (!cfg.alarmOn && !isSnooze) { scheduleAlarm(); return; }
 
-  if(!isSnooze) {
+  if (!isSnooze) {
     alarmSnoozeCount = 0;
   }
 
@@ -706,39 +709,39 @@ function fireAlarm(isSnooze = false) {
   showGitaQuoteModal();
 
   // 3. Show System Notification
-  if("Notification" in window && Notification.permission === "granted") {
+  if ("Notification" in window && Notification.permission === "granted") {
     try {
       const n = new Notification(titleTag, {
-        body   : notifMsg,
-        icon   : "./icon-192.png",
-        badge  : "./icon-192.png",
-        tag    : "surya-daily-alarm",
+        body: notifMsg,
+        icon: "./icon-192.png",
+        badge: "./icon-192.png",
+        tag: "surya-daily-alarm",
         renotify: true,
-        vibrate: [300,100,300,100,600],
+        vibrate: [300, 100, 300, 100, 600],
       });
-      n.onclick = ()=>{ 
-        try { window.focus(); } catch(e){}
+      n.onclick = () => {
+        try { window.focus(); } catch (e) { }
         showGitaQuoteModal();
-        n.close(); 
+        n.close();
       };
-    } catch(e) { console.warn("Notification error:", e); }
+    } catch (e) { console.warn("Notification error:", e); }
   }
 
   // 4. AUTO-PLAY Shloka & Meaning immediately when alarm / snooze triggers
-  setTimeout(()=>speakCurrentGitaQuote(), 600);
+  setTimeout(() => speakCurrentGitaQuote(), 600);
 
   // 5. Reschedule regular daily alarm for tomorrow if not a snooze
-  if(!isSnooze) {
+  if (!isSnooze) {
     scheduleAlarm();
   }
 }
 
 function scheduleAlarm() {
-  if(_alarmTimeout) { clearTimeout(_alarmTimeout); _alarmTimeout = null; }
-  if(!cfg.alarmOn) return;
+  if (_alarmTimeout) { clearTimeout(_alarmTimeout); _alarmTimeout = null; }
+  if (!cfg.alarmOn) return;
 
-  const h  = cfg.alarmHour   || 5;
-  const m  = cfg.alarmMinute || 0;
+  const h = cfg.alarmHour || 5;
+  const m = cfg.alarmMinute || 0;
   const ms = msUntilAlarm(h, m);
 
   // Request notification permission if not yet decided
@@ -746,7 +749,7 @@ function scheduleAlarm() {
 
   // Schedule JS timer reliably
   _alarmTimeout = setTimeout(fireAlarm, ms);
-  console.log("Alarm timer set for", fmtAlarmTime(h, m), "— fires in", Math.round(ms/1000), "sec");
+  console.log("Alarm timer set for", fmtAlarmTime(h, m), "— fires in", Math.round(ms / 1000), "sec");
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -788,7 +791,7 @@ function updateAlarmButtonUI() {
   }
 
   const isAlarmOn = (typeof cfg !== "undefined" && cfg.alarmOn !== false);
-  const timeStr = typeof fmtAlarmTime === "function" ? fmtAlarmTime(h, m) : (String(h).padStart(2,'0') + ":" + String(m).padStart(2,'0'));
+  const timeStr = typeof fmtAlarmTime === "function" ? fmtAlarmTime(h, m) : (String(h).padStart(2, '0') + ":" + String(m).padStart(2, '0'));
   const intentUrl = getAndroidAlarmIntentUrl(h, m);
 
   if (btn.tagName && btn.tagName.toLowerCase() === "a") {
@@ -815,7 +818,7 @@ function showAlarmConfirmationToast(h, m, isAndroid) {
   const old = document.getElementById("alarm-sync-toast");
   if (old) old.remove();
 
-  const timeStr = typeof fmtAlarmTime === "function" ? fmtAlarmTime(h, m) : (String(h).padStart(2,'0') + ":" + String(m).padStart(2,'0'));
+  const timeStr = typeof fmtAlarmTime === "function" ? fmtAlarmTime(h, m) : (String(h).padStart(2, '0') + ":" + String(m).padStart(2, '0'));
   const toast = document.createElement("div");
   toast.id = "alarm-sync-toast";
   toast.setAttribute("role", "alert");
@@ -898,14 +901,14 @@ function triggerSetAndroidAlarm(event, btn) {
 
   // 3. Request browser notification permission
   if ("Notification" in window && Notification.permission === "default") {
-    try { Notification.requestPermission(); } catch(err){}
+    try { Notification.requestPermission(); } catch (err) { }
   }
 
   // 4. Update button UI immediately and PERMANENTLY (NO REVERT!)
   updateAlarmButtonUI();
 
   // 5. Status message feedback in app
-  const timeStr = typeof fmtAlarmTime === "function" ? fmtAlarmTime(h, m) : (String(h).padStart(2,'0') + ":" + String(m).padStart(2,'0'));
+  const timeStr = typeof fmtAlarmTime === "function" ? fmtAlarmTime(h, m) : (String(h).padStart(2, '0') + ":" + String(m).padStart(2, '0'));
   if (typeof setStatus === "function") {
     setStatus("⏰ Daily alarm scheduled for " + timeStr);
   }
@@ -917,7 +920,7 @@ function triggerSetAndroidAlarm(event, btn) {
   if (isAndroid) {
     try {
       window.location.href = intentSet;
-    } catch(err) {
+    } catch (err) {
       console.warn("[Alarm] Intent launch notice:", err);
     }
   }
@@ -926,7 +929,7 @@ function triggerSetAndroidAlarm(event, btn) {
   showAlarmConfirmationToast(h, m, isAndroid);
 
   if (event && event.type === "click" && !isAndroid) {
-    try { event.preventDefault(); } catch(e){}
+    try { event.preventDefault(); } catch (e) { }
   }
   return true;
 }
@@ -939,7 +942,7 @@ window._tryAndroidAlarm = _tryAndroidAlarm;
 
 
 function cancelAlarm() {
-  if(_alarmTimeout) { clearTimeout(_alarmTimeout); _alarmTimeout = null; }
+  if (_alarmTimeout) { clearTimeout(_alarmTimeout); _alarmTimeout = null; }
   setStatus("Alarm cancelled");
 }
 
@@ -1322,7 +1325,7 @@ function triggerDaytimeNotification(period) {
         vibrate: [200, 100, 200]
       });
       n.onclick = () => {
-        try { window.focus(); } catch (e) {}
+        try { window.focus(); } catch (e) { }
         showCompanionModal(item);
         n.close();
       };
@@ -1373,13 +1376,13 @@ function showCompanionModal(item) {
   const now = new Date();
   const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
-  const avEl = document.getElementById("companion-avatar"); if(avEl) avEl.textContent = item.avatar || "☀️";
-  const bgEl = document.getElementById("companion-badge");  if(bgEl) bgEl.textContent = "Online · " + (item.badge || "Best Friend Check-In");
-  const ttEl = document.getElementById("companion-title");  if(ttEl) ttEl.textContent = item.title || "Suryasarthi Best Friend";
-  const bdEl = document.getElementById("companion-body");   if(bdEl) bdEl.textContent = msg;
+  const avEl = document.getElementById("companion-avatar"); if (avEl) avEl.textContent = item.avatar || "☀️";
+  const bgEl = document.getElementById("companion-badge"); if (bgEl) bgEl.textContent = "Online · " + (item.badge || "Best Friend Check-In");
+  const ttEl = document.getElementById("companion-title"); if (ttEl) ttEl.textContent = item.title || "Suryasarthi Best Friend";
+  const bdEl = document.getElementById("companion-body"); if (bdEl) bdEl.textContent = msg;
 
-  const wtEl = document.getElementById("whatsapp-time-label");   if(wtEl) wtEl.textContent = timeStr;
-  const btEl = document.getElementById("whatsapp-bubble-time");  if(btEl) btEl.textContent = timeStr;
+  const wtEl = document.getElementById("whatsapp-time-label"); if (wtEl) wtEl.textContent = timeStr;
+  const btEl = document.getElementById("whatsapp-bubble-time"); if (btEl) btEl.textContent = timeStr;
 
   const modal = document.getElementById("companion-modal");
   if (modal) {
@@ -1412,7 +1415,7 @@ window.startPracticeFromCompanion = startPracticeFromCompanion;
 function speakCompanionNotification(item) {
   if (voiceMuted || !window.speechSynthesis) return;
   if (!item) item = activeCompanionNotification || getBestFriendNotificationContext("morning");
-  
+
   const lang = cfg.quoteLang || cfg.pranaLang || "hi";
   const msg = getNotificationMessageInLang(item, lang);
 
@@ -1442,20 +1445,21 @@ function startPracticeFromCompanion() {
 }
 
 window.GITA_QUOTES = GITA_QUOTES;
+window.getDailyGitaQuoteIndex = getDailyGitaQuoteIndex;
 window.getDailyGitaQuote = getDailyGitaQuote;
 window.getQuoteMeaning = getQuoteMeaning;
 window.showGitaQuoteModal = showGitaQuoteModal;
 window.closeGitaQuoteModal = closeGitaQuoteModal;
 window.speakCurrentGitaQuote = speakCurrentGitaQuote;
-window.showBatteryOptModal = typeof showBatteryOptModal !== "undefined" ? showBatteryOptModal : function(){};
-window.closeBatteryOptModal = typeof closeBatteryOptModal !== "undefined" ? closeBatteryOptModal : function(){};
-window.testLockscreenNotification = typeof testLockscreenNotification !== "undefined" ? testLockscreenNotification : function(){};
-window.showCompanionModal = typeof showCompanionModal !== "undefined" ? showCompanionModal : function(){};
-window.closeCompanionModal = typeof closeCompanionModal !== "undefined" ? closeCompanionModal : function(){};
-window.replayCompanionVoice = typeof replayCompanionVoice !== "undefined" ? replayCompanionVoice : function(){};
-window.startPracticeFromCompanion = typeof startPracticeFromCompanion !== "undefined" ? startPracticeFromCompanion : function(){};
-window.startPracticeFromAlarm = typeof startPracticeFromAlarm !== "undefined" ? startPracticeFromAlarm : function(){};
-window.startSession = typeof startPracticeFromAlarm !== "undefined" ? startPracticeFromAlarm : function(){};
-window.snoozeAlarm = typeof snoozeAlarm !== "undefined" ? snoozeAlarm : function(){};
-window.setAndroidAlarm = typeof setAndroidAlarm !== "undefined" ? setAndroidAlarm : function(){};
-window.checkAndTriggerAlarm = typeof checkAndTriggerAlarm !== "undefined" ? checkAndTriggerAlarm : function(){};
+window.showBatteryOptModal = typeof showBatteryOptModal !== "undefined" ? showBatteryOptModal : function () { };
+window.closeBatteryOptModal = typeof closeBatteryOptModal !== "undefined" ? closeBatteryOptModal : function () { };
+window.testLockscreenNotification = typeof testLockscreenNotification !== "undefined" ? testLockscreenNotification : function () { };
+window.showCompanionModal = typeof showCompanionModal !== "undefined" ? showCompanionModal : function () { };
+window.closeCompanionModal = typeof closeCompanionModal !== "undefined" ? closeCompanionModal : function () { };
+window.replayCompanionVoice = typeof replayCompanionVoice !== "undefined" ? replayCompanionVoice : function () { };
+window.startPracticeFromCompanion = typeof startPracticeFromCompanion !== "undefined" ? startPracticeFromCompanion : function () { };
+window.startPracticeFromAlarm = typeof startPracticeFromAlarm !== "undefined" ? startPracticeFromAlarm : function () { };
+window.startSession = typeof startPracticeFromAlarm !== "undefined" ? startPracticeFromAlarm : function () { };
+window.snoozeAlarm = typeof snoozeAlarm !== "undefined" ? snoozeAlarm : function () { };
+window.setAndroidAlarm = typeof setAndroidAlarm !== "undefined" ? setAndroidAlarm : function () { };
+window.checkAndTriggerAlarm = typeof checkAndTriggerAlarm !== "undefined" ? checkAndTriggerAlarm : function () { };
