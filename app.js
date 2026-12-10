@@ -4176,7 +4176,7 @@ if(resetDataBtn) resetDataBtn.addEventListener("click", () => {
 
 /* ── PWA & Self-Healing Lifecycle Engine ─────────────────────── */
 let deferredPrompt = null;
-const CURRENT_CACHE_NAME = "surya-v164";
+const CURRENT_CACHE_NAME = "surya-v165";
 
 // Check standalone state across all browsers
 function checkIsStandalone() {
@@ -6966,13 +6966,12 @@ async function downloadReelVideo() {
     a.href = url;
     a.download = fileName;
     a.setAttribute("download", fileName);
-    a.target = "_blank";
-    a.rel = "noopener";
     document.body.appendChild(a);
     a.click();
     setTimeout(() => {
       try { document.body.removeChild(a); } catch(e){}
-    }, 1500);
+      try { URL.revokeObjectURL(url); } catch(e){}
+    }, 5000);
   } catch(e) {
     console.warn("Direct MP4 download notice:", e);
   }
@@ -6981,7 +6980,8 @@ async function downloadReelVideo() {
   const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
   if (isMobile && navigator.canShare) {
     try {
-      const file = new File([window.generatedReelBlob], fileName, { type: isImg ? "image/png" : "video/mp4" });
+      const fileType = window.generatedReelBlob.type || (isImg ? "image/png" : "video/mp4");
+      const file = new File([window.generatedReelBlob], fileName, { type: fileType });
       if (navigator.canShare({ files: [file] })) {
         await navigator.share({
           files: [file],

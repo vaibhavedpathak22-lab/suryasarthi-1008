@@ -755,6 +755,166 @@ function drawScene3_PlayStoreAndQR(ctx, t, lang, qrImg) {
   drawGlowText(ctx, L.bottomAnchor, 360, 1208, "bold 17px sans-serif", "#FEF08A", "rgba(245, 158, 11, 0.9)", 10);
 }
 
+// ── Offline WebCodecs Seekable MP4 Encoder (H.264 + AAC with fastStart & exact duration) ──
+async function renderReelToSeekableMp4(canvas, renderSingleFrame, totalFrames, fps, audioBuffer, onProgress) {
+  if (typeof Mp4Muxer === "undefined" || typeof VideoEncoder === "undefined" || typeof AudioEncoder === "undefined" || typeof VideoFrame === "undefined") {
+    throw new Error("WebCodecs / Mp4Muxer not supported");
+  }
+
+  const avcCandidates = ["avc1.4d001f", "avc1.42001f", "avc1.64001f", "avc1.42E01E"];
+  let chosenAvc = null;
+  for (const codec of avcCandidates) {
+    try {
+      const sup = await VideoEncoder.isConfigSupported({ codec, width: 720, height: 1280, bitrate: 3500000, framerate: fps });
+      if (sup && sup.supported) { chosenAvc = codec; break; }
+    } catch (e) {}
+  }
+  if (!chosenAvc) throw new Error("No supported H.264 VideoEncoder profile");
+
+  let audioSupported = false;
+  if (audioBuffer) {
+    try {
+      const aSup = await AudioEncoder.isConfigSupported({
+        codec: "mp4a.40.2",
+        sampleRate: audioBuffer.sampleRate,
+        numberOfChannels: audioBuffer.numberOfChannels,
+        bitrate: 128000
+      });
+      audioSupported = !!(aSup && aSup.supported);
+    } catch (e) { audioSupported = false; }
+  }
+
+  const muxer = new Mp4Muxer.Muxer({
+    target: new Mp4Muxer.ArrayBufferTarget(),
+    video: { codec: "avc", width: 720, height: 1280 },
+    audio: audioSupported ? { codec: "aac", sampleRate: audioBuffer.sampleRate, numberOfChannels: audioBuffer.numberOfChannels } : undefined,
+    fastStart: "in-memory",
+    firstTimestampBehavior: "offset"
+  });
+
+  let encodeErr = null;
+  const videoEncoder = new VideoEncoder({
+    output: (chunk, meta) => muxer.addVideoChunk(chunk, meta),
+    error: (e) => { encodeErr = e; }
+  });
+  videoEncoder.configure({ codec: chosenAvc, width: 720, height: 1280, bitrate: 3500000, framerate: fps });
+
+  let audioEncoder = null;
+  if (audioSupported && audioBuffer) {
+    audioEncoder = new AudioEncoder({
+      output: (chunk, meta) => muxer.addAudioChunk(chunk, meta),
+      error: (e) => { encodeErr = e; }
+    });
+    audioEncoder.configure({
+      codec: "mp4a.40.2",
+      sampleRate: audioBuffer.sampleRate,
+      numberOfChannels: audioBuffer.numberOfChannels,
+      bitrate: 128000
+    });
+
+    const ch = audioBuffer.numberOfChannels;
+    const sr = audioBuffer.sampleRate;
+    const len = audioBuffer.length;
+    const chunkSize = 4096;
+    for (let off = 0; off < len; off += chunkSize) {
+      if (encodeErr) throw encodeErr;
+      const count = Math.min(chunkSize, len - off);
+      const planar = new Float32Array(count * ch);
+      for (let c = 0; c < ch; c++) {
+        planar.set(audioBuffer.getChannelData(c).subarray(off, off + count), c * count);
+      }
+      const ad = new AudioData({
+        format: "f32-planar",
+        sampleRate: sr,
+        numberOfChannels: ch,
+        numberOfFrames: count,
+        timestamp: Math.round((off * 1e6) / sr),
+        data: planar
+      });
+      audioEncoder.encode(ad);
+      ad.close();
+      while (audioEncoder.encodeQueueSize > 16) {
+        await new Promise(r => setTimeout(r, 2));
+      }
+    }
+    await audioEncoder.flush();
+    audioEncoder.close();
+  }
+
+  const frameDurUs = Math.round(1e6 / fps);
+  for (let f = 0; f < totalFrames; f++) {
+    if (encodeErr) throw encodeErr;
+    renderSingleFrame(f);
+    const vf = new VideoFrame(canvas, { timestamp: Math.round((f * 1e6) / fps), duration: frameDurUs });
+    videoEncoder.encode(vf, { keyFrame: f % (fps * 2) === 0 });
+    vf.close();
+
+    if (f % 15 === 0) {
+      if (onProgress) onProgress(Math.min(99, Math.round((f / totalFrames) * 100)));
+      await new Promise(r => setTimeout(r, 0));
+    }
+    while (videoEncoder.encodeQueueSize > 8) {
+      await new Promise(r => setTimeout(r, 4));
+    }
+  }
+
+  await videoEncoder.flush();
+  videoEncoder.close();
+  if (encodeErr) throw encodeErr;
+  muxer.finalize();
+  if (onProgress) onProgress(100);
+  return new Blob([muxer.target.buffer], { type: "video/mp4" });
+}
+
+// ── Fallback EBML WebM Duration Patcher (fixes Duration: N/A -> 00:38 when WebCodecs unavailable) ──
+async function patchWebmDuration(blob, durationMs) {
+  const buf = new Uint8Array(await blob.arrayBuffer());
+  // Locate Info element ID (0x15 0x49 0xA9 0x66) in first 4 KB
+  const limit = Math.min(buf.length - 16, 4096);
+  let infoIdx = -1;
+  for (let i = 0; i < limit; i++) {
+    if (buf[i] === 0x15 && buf[i + 1] === 0x49 && buf[i + 2] === 0xA9 && buf[i + 3] === 0x66) {
+      infoIdx = i;
+      break;
+    }
+  }
+  if (infoIdx < 0) return blob;
+  // Decode Info VINT size
+  const szPos = infoIdx + 4;
+  let mask = 0x80, vintLen = 1;
+  while (vintLen <= 8 && !(buf[szPos] & mask)) { mask >>= 1; vintLen++; }
+  if (vintLen > 8) return blob;
+  let infoSize = buf[szPos] & ~mask;
+  for (let j = 1; j < vintLen; j++) infoSize = infoSize * 256 + buf[szPos + j];
+  if (infoSize > 2048 || szPos + vintLen + infoSize > buf.length) return blob;
+
+  // Check if Duration element (0x44 0x89) already exists inside Info
+  const infoEnd = szPos + vintLen + infoSize;
+  for (let k = szPos + vintLen; k < infoEnd - 1; k++) {
+    if (buf[k] === 0x44 && buf[k + 1] === 0x89) return blob;
+  }
+
+  // Insert 11-byte Duration element [0x44, 0x89, 0x88, float64(durationMs)] using standard 8-byte Segment unknown-size compatible Info update
+  const durEl = new Uint8Array(11);
+  durEl[0] = 0x44; durEl[1] = 0x89; durEl[2] = 0x88;
+  new DataView(durEl.buffer).setFloat64(3, durationMs, false);
+  const newSize = infoSize + 11;
+  if (vintLen === 1 && newSize >= 127) return blob;
+
+  const out = new Uint8Array(buf.length + 11);
+  out.set(buf.subarray(0, infoEnd), 0);
+  out.set(durEl, infoEnd);
+  out.set(buf.subarray(infoEnd), infoEnd + 11);
+
+  let rem = newSize;
+  for (let j = vintLen - 1; j >= 0; j--) {
+    out[szPos + j] = rem & 0xFF;
+    rem = Math.floor(rem / 256);
+  }
+  out[szPos] |= mask;
+  return new Blob([out], { type: blob.type });
+}
+
 async function autoGenerateWorkoutReel(info) {
   if (isGeneratingReel) {
     console.log("[Reel Generator] Already generating reel, skipping concurrent run.");
@@ -830,53 +990,6 @@ async function autoGenerateWorkoutReel(info) {
     const TOTAL_DURATION = 38.00;
     const maxFrames = Math.round(TOTAL_DURATION * FPS); // 950 frames
 
-    let stream = null;
-    try {
-      stream = canvas.captureStream ? canvas.captureStream(FPS) : null;
-    } catch(e) { stream = null; }
-
-    if (dynamicAudioBuffer) {
-      try {
-        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-        if (AudioContextClass) {
-          audioCtx = new AudioContextClass();
-          if (audioCtx.state === "suspended" && typeof audioCtx.resume === "function") {
-            try { await audioCtx.resume(); } catch(e) {}
-          }
-          audioSourceNode = audioCtx.createBufferSource();
-          audioSourceNode.buffer = dynamicAudioBuffer;
-          const audioDest = audioCtx.createMediaStreamDestination();
-          audioSourceNode.connect(audioDest);
-
-          if (stream && audioDest.stream && audioDest.stream.getAudioTracks().length > 0) {
-            stream.addTrack(audioDest.stream.getAudioTracks()[0]);
-            console.log(`[Reel Generator] Mixed dynamic 30s audio (${targetLang}, Gita #${gitaData.index}, ${metrics.sets} sets, ${metrics.cal} kcal) into stream!`);
-          }
-        }
-      } catch(audioErr) {
-        console.warn("[Reel Generator] Audio playback node setup error:", audioErr);
-      }
-    }
-
-    // 3. Configure MediaRecorder (prefer VP8+Opus WebM for reliable 720x1280 video+audio on Chrome/Edge/Android; MP4 fallback for Safari/iOS)
-    let mimeType = "video/webm";
-    const candidates = [
-      "video/webm;codecs=vp8,opus",
-      "video/webm",
-      "video/webm;codecs=vp9,opus",
-      "video/mp4;codecs=avc1,mp4a.40.2",
-      "video/mp4"
-    ];
-    for (const c of candidates) {
-      if (typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(c)) {
-        mimeType = c;
-        break;
-      }
-    }
-
-    // 4. Render Frame Function (Exact 3 Scenes: 11.5s + 27.7s + 8.8s = 48.0s)
-    let currentFrame = 0;
-
     const renderSingleFrame = (frameNum) => {
       const t = frameNum / FPS;
 
@@ -944,9 +1057,70 @@ async function autoGenerateWorkoutReel(info) {
       ctx.restore();
     };
 
-    // Draw Frame 0 BEFORE starting MediaRecorder so first video frame is immediately populated
+    // Primary Path: Fast Offline Seekable MP4 (H.264 AVC + AAC, faststart moov-at-front, exact duration header)
+    try {
+      const mp4Blob = await renderReelToSeekableMp4(canvas, renderSingleFrame, maxFrames, FPS, dynamicAudioBuffer, (pct) => {
+        if (btn) {
+          btn.innerHTML = `🎬 Generating 38s MP4 (${targetLang.toUpperCase()}) <span style="font-size:11px;background:#25D366;color:#111B21;padding:2px 7px;border-radius:10px;font-weight:900">${pct}%</span>`;
+        }
+      });
+      if (mp4Blob && mp4Blob.size > 100000) {
+        window.generatedReelBlob = generatedReelBlob = mp4Blob;
+        window._generatedReelSig = currentSig;
+        console.log(`[Reel Generator] Finished seekable 38s MP4 (${targetLang}) Blob: ${mp4Blob.size} bytes`);
+        resetGeneratorState();
+        openReelDownloadModal(mp4Blob, "video/mp4", info, targetLang);
+        return;
+      }
+    } catch (wcErr) {
+      console.warn("[Reel Generator] WebCodecs MP4 fast path unavailable, using MediaRecorder + WebM Duration Patch:", wcErr);
+    }
+
+    // Fallback Path: Live Canvas MediaRecorder + EBML Duration Injection
+    let stream = null;
+    try {
+      stream = canvas.captureStream ? canvas.captureStream(FPS) : null;
+    } catch(e) { stream = null; }
+
+    if (dynamicAudioBuffer) {
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) {
+          audioCtx = new AudioContextClass();
+          if (audioCtx.state === "suspended" && typeof audioCtx.resume === "function") {
+            try { await audioCtx.resume(); } catch(e) {}
+          }
+          audioSourceNode = audioCtx.createBufferSource();
+          audioSourceNode.buffer = dynamicAudioBuffer;
+          const audioDest = audioCtx.createMediaStreamDestination();
+          audioSourceNode.connect(audioDest);
+
+          if (stream && audioDest.stream && audioDest.stream.getAudioTracks().length > 0) {
+            stream.addTrack(audioDest.stream.getAudioTracks()[0]);
+          }
+        }
+      } catch(audioErr) {
+        console.warn("[Reel Generator] Audio playback node setup error:", audioErr);
+      }
+    }
+
+    let mimeType = "video/webm";
+    const candidates = [
+      "video/webm;codecs=vp8,opus",
+      "video/webm",
+      "video/webm;codecs=vp9,opus",
+      "video/mp4;codecs=avc1,mp4a.40.2",
+      "video/mp4"
+    ];
+    for (const c of candidates) {
+      if (typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(c)) {
+        mimeType = c;
+        break;
+      }
+    }
+
     renderSingleFrame(0);
-    currentFrame = 1;
+    let currentFrame = 1;
 
     const recordedChunks = [];
     let recorder = null;
@@ -968,7 +1142,6 @@ async function autoGenerateWorkoutReel(info) {
       }
     }
 
-    // 5. Animation Engine (Runs for exactly 750 frames)
     const frameIntervalMs = 1000 / FPS;
     animInterval = setInterval(() => {
       renderSingleFrame(currentFrame);
@@ -984,8 +1157,11 @@ async function autoGenerateWorkoutReel(info) {
         animInterval = null;
 
         if (recorder && recorder.state !== "inactive") {
-          recorder.onstop = () => {
-            const blob = new Blob(recordedChunks, { type: mimeType });
+          recorder.onstop = async () => {
+            let blob = new Blob(recordedChunks, { type: mimeType });
+            if (mimeType.includes("webm")) {
+              try { blob = await patchWebmDuration(blob, TOTAL_DURATION * 1000); } catch(e) {}
+            }
             window.generatedReelBlob = generatedReelBlob = blob;
             window._generatedReelSig = currentSig;
             console.log(`[Reel Generator] Finished 38s Reel (${targetLang}) Blob: ${blob.size} bytes (${mimeType})`);
