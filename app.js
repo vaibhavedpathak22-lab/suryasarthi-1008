@@ -1270,6 +1270,12 @@ function updateAppreciationUI(lang, isSpeaking) {
   }
 }
 
+let _appreciationSafetyTimer = null;
+function clearAppreciationSpeakingFlag() {
+  window._appreciationSpeaking = false;
+  if (_appreciationSafetyTimer) { clearTimeout(_appreciationSafetyTimer); _appreciationSafetyTimer = null; }
+}
+
 function speakGoalCelebrationAppreciation(langOverride) {
   if (voiceMuted && !langOverride) return;
   if (!window.speechSynthesis) return;
@@ -1284,6 +1290,14 @@ function speakGoalCelebrationAppreciation(langOverride) {
 
   const lang = langOverride || getAppreciationVoiceLang();
   const chunks = buildAppreciationChunks(lang);
+
+  clearAppreciationSpeakingFlag();
+  window._appreciationSpeaking = true;
+  try { acquireWakeLock(); } catch(e){}
+  _appreciationSafetyTimer = setTimeout(() => {
+    clearAppreciationSpeakingFlag();
+    try { releaseWakeLock(); } catch(e){}
+  }, 75000);
 
   qClear();
   playCelebrationChime();
@@ -1300,7 +1314,13 @@ function speakGoalCelebrationAppreciation(langOverride) {
     chunks.forEach((chunkText, idx) => {
       const utt = makeAppreciationUtt(chunkText, lang);
       if (idx === chunks.length - 1) {
-        utt.onend = () => updateAppreciationUI(lang, false);
+        const onFinish = () => {
+          updateAppreciationUI(lang, false);
+          clearAppreciationSpeakingFlag();
+          try { releaseWakeLock(); } catch(e){}
+        };
+        utt.onend = onFinish;
+        utt.onerror = onFinish;
       }
       qSpeak(utt);
     });
@@ -1318,13 +1338,45 @@ window.renderGoalAppreciationCard = renderGoalAppreciationCard;
 /* ── Screen Wake Lock & Continuous Display Engine ───────────── */
 let wakeLock = null;
 let wakeLockHeartbeat = null;
+let _keepAwakeVideoEl = null;
+const _KEEP_AWAKE_MP4_DATA_URI = "data:video/mp4;base64,AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAMwbW9vdgAAAGxtdmhkAAAAAAAAAAAAAAAAAAAD6AAAB9AAAQAAAQAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAAlt0cmFrAAAAXHRraGQAAAADAAAAAAAAAAAAAAABAAAAAAAAB9AAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAABAAAAAQAAAAAAAkZWR0cwAAABxlbHN0AAAAAAAAAAEAAAfQAAAAAAABAAAAAAHTbWRpYQAAACBtZGhkAAAAAAAAAAAAAAAAAABAAAAAgABVxAAAAAAALWhkbHIAAAAAAAAAAHZpZGUAAAAAAAAAAAAAAABWaWRlb0hhbmRsZXIAAAABfm1pbmYAAAAUdm1oZAAAAAEAAAAAAAAAAAAAACRkaW5mAAAAHGRyZWYAAAAAAAAAAQAAAAx1cmwgAAAAAQAAAT5zdGJsAAAAvnN0c2QAAAAAAAAAAQAAAK5hdmMxAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAABAAEABIAAAASAAAAAAAAAABFExhdmM2My4xLjEwMiBsaWJ4MjY0AAAAAAAAAAAAAAAAGP//AAAANGF2Y0MBZAAK/+EAF2dkAAqssj2AiAAAAwAIAAADABR4kTJAAQAGaOvDyyLA/fj4AAAAABBwYXNwAAAAAQAAAAEAAAAUYnRydAAAAAAAAAoIAAAAAAAAABhzdHRzAAAAAAAAAAEAAAACAABAAAAAABRzdHNzAAAAAAAAAAEAAAABAAAAHHN0c2MAAAAAAAAAAQAAAAEAAAACAAAAAQAAABxzdHN6AAAAAAAAAAAAAAACAAACdgAAAAwAAAAUc3RjbwAAAAAAAAABAAADYAAAAGF1ZHRhAAAAWW1ldGEAAAAAAAAAIWhkbHIAAAAAAAAAAG1kaXJhcHBsAAAAAAAAAAAAAAAALGlsc3QAAAAkqXRvbwAAABxkYXRhAAAAAQAAAABMYXZmNjMuMS4xMDIAAAAIZnJlZQAAAoptZGF0AAACYAYF//9c3EXpvebZSLeWLNgg2SPu73gyNjQgLSBjb3JlIDE2NSByMzIyMyAwNDgwY2IwIC0gSC4yNjQvTVBFRy00IEFWQyBjb2RlYyAtIENvcHlsZWZ0IDIwMDMtMjAyNSAtIGh0dHA6Ly93d3cudmlkZW9sYW4ub3JnL3gyNjQuaHRtbCAtIG9wdGlvbnM6IGNhYmFjPTEgcmVmPTMgZGVibG9jaz0xOjA6MCBhbmFseXNlPTB4MzoweDExMyBtZT1oZXggc3VibWU9NyBwc3k9MSBwc3lfcmQ9MS4wMDowLjAwIG1peGVkX3JlZj0xIG1lX3JhbmdlPTE2IGNocm9tYV9tZT0xIHRyZWxsaXM9MSA4eDhkY3Q9MSBjcW09MCBkZWFkem9uZT0yMSwxMSBmYXN0X3Bza2lwPTEgY2hyb21hX3FwX29mZnNldD0tMiB0aHJlYWRzPTEgbG9va2FoZWFkX3RocmVhZHM9MSBzbGljZWRfdGhyZWFkcz0wIG5yPTAgZGVjaW1hdGU9MSBpbnRlcmxhY2VkPTAgYmx1cmF5X2NvbXBhdD0wIGNvbnN0cmFpbmVkX2ludHJhPTAgYmZyYW1lcz0wIHdlaWdodHA9MiBrZXlpbnQ9MjUwIGtleWludF9taW49MSBzY2VuZWN1dD00MCBpbnRyYV9yZWZyZXNoPTAgcmM9Y3JmIG1idHJlZT0wIGNyZj0yMy4wIHFjb21wPTAuNjAgcXBtaW49MCBxcG1heD02OSBxcHN0ZXA9NCBpcF9yYXRpbz0xLjQwIGFxPTE6MS4wMACAAAAADmWIhAS//vet34FNwys9AAAACEGaOxBf//7w";
+
+function ensureKeepAwakeVideoPlaying(enable) {
+  try {
+    if (typeof document === "undefined") return;
+    if (!enable) {
+      if (_keepAwakeVideoEl && !_keepAwakeVideoEl.paused) {
+        _keepAwakeVideoEl.pause();
+      }
+      return;
+    }
+    if (!_keepAwakeVideoEl) {
+      const v = document.createElement("video");
+      v.setAttribute("playsinline", "");
+      v.setAttribute("webkit-playsinline", "");
+      v.muted = true;
+      v.volume = 0;
+      v.loop = true;
+      v.src = _KEEP_AWAKE_MP4_DATA_URI;
+      v.style.cssText = "position:fixed;width:1px;height:1px;opacity:0.001;pointer-events:none;bottom:0;left:0;z-index:-1;";
+      if (document.body) document.body.appendChild(v);
+      _keepAwakeVideoEl = v;
+    }
+    if (_keepAwakeVideoEl && _keepAwakeVideoEl.paused) {
+      const p = _keepAwakeVideoEl.play();
+      if (p && typeof p.catch === "function") p.catch(() => {});
+    }
+  } catch (e) {}
+}
 
 function shouldKeepScreenAwake() {
-  // 1. Practice session actively progressing (not paused)
+  // 1. Practice session actively progressing (not paused), or in break / between-set rest countdown
   if (typeof sess !== "undefined" && sess) {
     if (sess.active && !sess.paused) return true;
     if (sess.inBreak) return true;
   }
+  if (typeof graceActive !== "undefined" && graceActive) return true;
+
   // 2. Break Overlay / Manache Shlok sanctuary active
   const breakOv = document.getElementById("break-ov");
   if (breakOv && breakOv.classList.contains("show")) return true;
@@ -1342,55 +1394,79 @@ function shouldKeepScreenAwake() {
     return true;
   }
 
-  // 4. Guided Pranayama Breathwork session active
+  // 4. Guided Pranayama Breathwork session or Recovery countdown active
   const pranaOv = document.getElementById("prana-ov");
   if ((typeof pranaState !== "undefined" && pranaState && pranaState.active) || 
       (pranaOv && pranaOv.classList.contains("show"))) {
     return true;
   }
+  if (typeof restTimerInterval !== "undefined" && restTimerInterval !== null && restSecLeft > 0) {
+    return true;
+  }
+
+  // 5. Post-goal Appreciation Voice, Recovery Modal, or Reel Generation/Playback active
+  if (window._appreciationSpeaking) return true;
+  if (window.speechSynthesis && window.speechSynthesis.speaking) return true;
+  if (window.isGeneratingReel) return true;
+
+  const recOv = document.getElementById("rec-ov");
+  if (recOv && recOv.classList.contains("show")) return true;
+  const reelSocial = document.getElementById("reel-social-modal");
+  if (reelSocial && reelSocial.classList.contains("show")) return true;
+  if (document.getElementById("reel-download-modal")) return true;
 
   return false;
 }
 window.shouldKeepScreenAwake = shouldKeepScreenAwake;
 
 async function acquireWakeLock() {
-  if (!('wakeLock' in navigator)) return; // not supported
-  try {
-    if (wakeLock !== null && !wakeLock.released) return; // already active and holding
-    wakeLock = await navigator.wakeLock.request('screen');
-    wakeLock.addEventListener('release', () => {
-      wakeLock = null;
-      // Auto re-acquire if app is visible and workout / break / shloka is still active
-      if (document.visibilityState === 'visible' && shouldKeepScreenAwake()) {
-        setTimeout(() => { acquireWakeLock(); }, 500);
+  ensureKeepAwakeVideoPlaying(true);
+
+  if ('wakeLock' in navigator) {
+    try {
+      if (wakeLock === null || wakeLock.released) {
+        wakeLock = await navigator.wakeLock.request('screen');
+        wakeLock.addEventListener('release', () => {
+          wakeLock = null;
+          // Auto re-acquire quickly if app is visible and session / appreciation / shloka is still active
+          if (document.visibilityState === 'visible' && shouldKeepScreenAwake()) {
+            setTimeout(() => { acquireWakeLock(); }, 50);
+          } else if (!shouldKeepScreenAwake()) {
+            ensureKeepAwakeVideoPlaying(false);
+          }
+        });
+        console.log('[Surya] Screen Wake Lock successfully acquired (practice/break/shloka).');
+        if (typeof setStatus === 'function') setStatus('Screen will stay on during practice & breaks');
       }
-    });
-    console.log('[Surya] Screen Wake Lock successfully acquired (practice/break/shloka).');
-    if (typeof setStatus === 'function') setStatus('Screen will stay on during practice & breaks');
-  } catch(e) {
-    console.warn('[Surya] Screen Wake lock request denied/error:', e.message);
+    } catch(e) {
+      console.warn('[Surya] Screen Wake lock request denied/error:', e.message);
+    }
   }
 
-  // Active watchdog heartbeat: re-verifies lock every 10 seconds during active flows
+  // Fast watchdog heartbeat (3s): keeps both navigator.wakeLock and silent NoSleep fallback alive
   if (!wakeLockHeartbeat) {
     wakeLockHeartbeat = setInterval(() => {
       if (document.visibilityState === 'visible' && shouldKeepScreenAwake()) {
-        if (!wakeLock || wakeLock.released) {
-          console.log('[Surya] Watchdog: re-acquiring wake lock for active practice/break...');
+        ensureKeepAwakeVideoPlaying(true);
+        if ('wakeLock' in navigator && (!wakeLock || wakeLock.released)) {
           acquireWakeLock();
         }
+      } else if (!shouldKeepScreenAwake() && (!wakeLock || wakeLock.released)) {
+        ensureKeepAwakeVideoPlaying(false);
       }
-    }, 10000);
+    }, 3000);
   }
 }
 window.acquireWakeLock = acquireWakeLock;
 
 async function releaseWakeLock() {
-  // Never release if active break, Manache Shlok, Gita Shloka, or Pranayama needs screen
+  // Never release if active sets, break, Manache Shlok, Gita Shloka, Appreciation voice, Rest countdown, or Pranayama needs screen
   if (shouldKeepScreenAwake()) {
-    console.log('[Surya] releaseWakeLock deferred: screen still needed for ongoing break/shloka/sets.');
+    console.log('[Surya] releaseWakeLock deferred: screen still needed for ongoing activity/voice.');
+    ensureKeepAwakeVideoPlaying(true);
     return;
   }
+  ensureKeepAwakeVideoPlaying(false);
   if (wakeLock) {
     try { await wakeLock.release(); } catch(e) {}
     wakeLock = null;
@@ -1398,6 +1474,19 @@ async function releaseWakeLock() {
   }
 }
 window.releaseWakeLock = releaseWakeLock;
+
+// Re-acquire wake lock immediately on focus/touch gestures if an active session lost lock silently
+if (typeof window !== "undefined") {
+  const _reassertWakeLockOnEvent = () => {
+    if (document.visibilityState === 'visible' && shouldKeepScreenAwake()) {
+      ensureKeepAwakeVideoPlaying(true);
+      if (!wakeLock || wakeLock.released) acquireWakeLock();
+    }
+  };
+  window.addEventListener("focus", _reassertWakeLockOnEvent, { passive: true });
+  window.addEventListener("pageshow", _reassertWakeLockOnEvent, { passive: true });
+  document.addEventListener("pointerdown", _reassertWakeLockOnEvent, { passive: true });
+}
 
 // Re-acquire when app comes back to foreground (OS auto-releases on hide)
 // visibilitychange handled in unified handler below
@@ -1999,7 +2088,13 @@ function finishSession(goalDone) {
 
   clearGrace();
   sess.active=false; sess.step=-1;
-  releaseWakeLock();
+  if (goalDone) {
+    // Keep wake lock active while celebratory appreciation voice + 60s rest countdown play
+    window._appreciationSpeaking = true;
+    try { acquireWakeLock(); } catch(e){}
+  } else {
+    releaseWakeLock();
+  }
   hideDndBanner();
   document.getElementById("main-label").textContent="▶ Start";
 
@@ -2051,7 +2146,7 @@ function finishSession(goalDone) {
 
 function resetSession() {
   vib(15);
-  qClear(); clearGrace();
+  qClear(); clearGrace(); clearAppreciationSpeakingFlag();
   // Save whatever time was accumulated before reset
   if(sess.active && sess.sessionStart) {
     const elapsed = sessionElapsedMs();
@@ -4081,7 +4176,7 @@ if(resetDataBtn) resetDataBtn.addEventListener("click", () => {
 
 /* ── PWA & Self-Healing Lifecycle Engine ─────────────────────── */
 let deferredPrompt = null;
-const CURRENT_CACHE_NAME = "surya-v162";
+const CURRENT_CACHE_NAME = "surya-v164";
 
 // Check standalone state across all browsers
 function checkIsStandalone() {
@@ -6753,6 +6848,19 @@ window.confirmDownloadReelDirect = confirmDownloadReelDirect;
 
 function showReelSocialModal(info) {
   if (!window.generatedReelBlob) return;
+
+  // Stop any residual download-modal video or ongoing TTS so reel voice never overlaps
+  try {
+    const dlModal = document.getElementById("reel-download-modal");
+    if (dlModal) {
+      const dlVid = document.getElementById("reel-dl-video");
+      if (dlVid) { try { dlVid.pause(); dlVid.src = ""; } catch(e){} }
+      dlModal.remove();
+    }
+    if (window.speechSynthesis) window.speechSynthesis.cancel();
+    if (typeof qClear === "function") qClear();
+    if (typeof clearAppreciationSpeakingFlag === "function") clearAppreciationSpeakingFlag();
+  } catch(e){}
 
   const vid = document.getElementById("reel-video-preview");
   const img = document.getElementById("reel-image-preview");
