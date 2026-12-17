@@ -1,7 +1,7 @@
-/* Service Worker — surya-v165
+/* Service Worker — surya-v168
    Forces immediate activation so new files are served right away.
    Cache-busted by version string in cache name. */
-const C = "surya-v165";
+const C = "surya-v168";
 const A = [
   "./", "./index.html",
   "./privacy.html", "./app.js",
@@ -21,6 +21,9 @@ const A = [
   "./audio/suryasarthi_reel_30s_voice_bgm.mp3",
   "./audio/suryasarthi_reel_30s_voice_bgm_hi.mp3",
   "./audio/suryasarthi_reel_30s_voice_bgm_en.mp3",
+  // Dhyana 7 Chakra Beej Mantras & Continuous C-Drone BGM
+  "./audio/dhyana/chakra_mantras.mp3",
+  "./audio/dhyana/chakra_bgm_loop.mp3",
   "./img/reel_overlays/s1a_shloka.png",
   "./img/reel_overlays/s1b_meaning.png",
   "./img/reel_overlays/s2_report.png",

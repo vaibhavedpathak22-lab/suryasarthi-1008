@@ -1646,10 +1646,12 @@
       overflow-x: auto;
       scrollbar-width: none;
     }
-.chart-tabs::-webkit-scrollbar {
+
+    .chart-tabs::-webkit-scrollbar {
       display: none;
     }
-.chart-tab {
+
+    .chart-tab {
       flex: 1;
       padding: 7px 6px;
       border-radius: 10px;
@@ -2353,24 +2355,42 @@
     }
 
     /* step card */
+    .prana-scroll-content {
+      box-sizing: border-box;
+      overflow-x: hidden !important;
+    }
+
+    .prana-scroll-content>* {
+      flex-shrink: 0;
+      box-sizing: border-box;
+    }
+
     .prana-step-card {
       position: relative;
       z-index: 1;
       width: 100%;
       max-width: 420px;
+      box-sizing: border-box;
       background: rgba(0, 0, 0, 0.16) !important;
       border-radius: 18px;
       border: 1px solid rgba(255, 255, 255, 0.15) !important;
       backdrop-filter: none !important;
       -webkit-backdrop-filter: none !important;
       padding: 1.2rem 1.3rem;
-      flex: 1;
+      flex: 1 0 auto;
       min-height: 115px;
       display: flex;
       flex-direction: column;
       justify-content: center;
       gap: 8px;
       box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3) !important;
+    }
+
+    .prana-step-card.dhyana-card {
+      flex: 0 0 auto;
+      padding: 0.7rem 0.75rem;
+      justify-content: flex-start;
+      gap: 6px;
     }
 
     .prana-step-badge {
@@ -2704,6 +2724,186 @@
       align-items: center;
       justify-content: center;
       gap: 6px;
+    }
+
+    /* ── Deep Dhyana 7-Chakra Beej Mantras Stage ── */
+    .dhyana-stage,
+    .dhyana-stage * {
+      box-sizing: border-box;
+      min-width: 0;
+    }
+
+    .dhyana-stage {
+      width: 100%;
+      max-width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      text-align: left;
+      text-shadow: none;
+    }
+
+    .dhyana-active-banner {
+      width: 100%;
+      background: rgba(8, 18, 15, 0.86);
+      border: 1.5px solid var(--acc);
+      border-radius: 12px;
+      padding: 6px 8px;
+      text-align: center;
+      transition: border-color 0.3s, box-shadow 0.3s;
+    }
+
+    .dhyana-active-beej {
+      font-size: 16.5px;
+      font-weight: 900;
+      letter-spacing: 0.02em;
+      line-height: 1.25;
+      overflow-wrap: anywhere;
+    }
+
+    .dhyana-active-desc {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: #E2E8F0;
+      margin-top: 2px;
+      line-height: 1.3;
+      overflow-wrap: anywhere;
+    }
+
+    .dhyana-chakra-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .dhyana-chakra-row {
+      display: grid;
+      grid-template-columns: 54px 30px 1fr;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 8px;
+      border-radius: 11px;
+      background: rgba(8, 16, 13, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      cursor: pointer;
+      transition: border-color 0.25s, background 0.25s, box-shadow 0.25s;
+    }
+
+    .dhyana-chakra-row.active {
+      background: rgba(14, 32, 26, 0.92);
+      border-width: 1.6px;
+    }
+
+    .dhyana-beej-col {
+      font-size: 13px;
+      font-weight: 900;
+      line-height: 1.1;
+    }
+
+    .dhyana-beej-dev {
+      display: block;
+      font-size: 10px;
+      font-weight: 700;
+      opacity: 0.85;
+    }
+
+    .dhyana-lotus-wrap {
+      width: 28px;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .dhyana-lotus-wrap svg {
+      width: 28px;
+      height: 28px;
+    }
+
+    .dhyana-chakra-row.active .dhyana-lotus-wrap {
+      animation: dhyanaPulse 2.2s infinite ease-in-out;
+    }
+
+    @keyframes dhyanaPulse {
+
+      0%,
+      100% {
+        transform: scale(1);
+        filter: drop-shadow(0 0 3px currentColor);
+      }
+
+      50% {
+        transform: scale(1.12);
+        filter: drop-shadow(0 0 8px currentColor);
+      }
+    }
+
+    .dhyana-qual-main {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--txt);
+      line-height: 1.2;
+    }
+
+    .dhyana-qual-sub {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--muted);
+      line-height: 1.2;
+    }
+
+    .dhyana-timer-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px 8px;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #A7F3D0;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(52, 211, 153, 0.30);
+      border-radius: 9px;
+      padding: 5px 8px;
+    }
+
+    .dhyana-prog-wrap {
+      width: 100%;
+      height: 6px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.10);
+      overflow: hidden;
+    }
+
+    .dhyana-prog-fill {
+      height: 100%;
+      width: 14%;
+      background: linear-gradient(90deg, #EF4444, #FB923C, #FACC15, #34D399, #38BDF8, #818CF8, #E879F9);
+      transition: width 0.25s linear;
+    }
+
+    .dhyana-ctrl-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .dhyana-mini-btn {
+      border-radius: 10px;
+      padding: 7px 8px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      font-family: inherit;
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      background: rgba(251, 191, 36, 0.12);
+      color: #FDE68A;
+    }
+
+    .dhyana-mini-btn.next {
+      border-color: rgba(52, 211, 153, 0.45);
+      background: rgba(52, 211, 153, 0.12);
+      color: #A7F3D0;
     }
 
     /* ═══ end pranayama ═══ */
@@ -3664,7 +3864,7 @@
         सूर्यसारथी - १०८
       </div>
 
-            <!-- Quick Install PWA App Button -->
+      <!-- Quick Install PWA App Button -->
       <button id="pwa-install-btn" onclick="installPwa()"
         style="width:100%;margin:4px 0 6px 0;background:linear-gradient(135deg,#F59E0B 0%,#D97706 100%);color:#070B14;font-size:13px;font-weight:900;padding:10px 14px;border:none;border-radius:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 4px 16px rgba(245,158,11,0.35);">
         📲 Install Surya Sarthi App (Offline Ready)
@@ -3786,7 +3986,9 @@
       </div>
       <div class="srow" id="row-cfg-breath-lang">
         <label>🌬 Breath Voice Language (श्वास सूचना भाषा)</label>
-        <select id="cfg-breath-lang" onchange="if(typeof cfg!=='undefined'){cfg.breathLang=this.value;if(typeof saveAll==='function')saveAll();}" style="background:var(--surf2);border:1px solid var(--bdr);
+        <select id="cfg-breath-lang"
+          onchange="if(typeof cfg!=='undefined'){cfg.breathLang=this.value;if(typeof saveAll==='function')saveAll();}"
+          style="background:var(--surf2);border:1px solid var(--bdr);
         color:var(--txt);border-radius:8px;padding:6px 8px;font-size:13px">
           <option value="en">English (Inhale / Hold / Exhale)</option>
           <option value="hi">हिंदी (श्वास लें / रोकें / छोड़ें)</option>
@@ -3812,7 +4014,9 @@
 
       <div class="srow">
         <label>🎬 Workout Reel Language (व्हिडिओ रील भाषा)</label>
-        <select id="cfg-reel-lang" onchange="if(typeof cfg!=='undefined'){cfg.reelLang=this.value;if(typeof saveAll==='function')saveAll();}" style="background:var(--surf2);border:1px solid var(--bdr);
+        <select id="cfg-reel-lang"
+          onchange="if(typeof cfg!=='undefined'){cfg.reelLang=this.value;if(typeof saveAll==='function')saveAll();}"
+          style="background:var(--surf2);border:1px solid var(--bdr);
         color:var(--txt);border-radius:8px;padding:6px 8px;font-size:13px">
           <option value="auto">Auto (स्वयंचलित / Follow App Language)</option>
           <option value="mr">मराठी (Marathi - मराठी व्हॉइस व प्रगती पत्रक)</option>
@@ -3882,12 +4086,15 @@
         </div>
       </div>
       <!-- ═══ GOOGLE PLAY PRIVACY & ACCOUNT MANAGEMENT ═══ -->
-      <div style="margin:14px 0 10px 0;padding:12px 14px;background:linear-gradient(135deg,rgba(15,23,42,0.9),rgba(30,41,59,0.7));border:1.2px solid rgba(239,68,68,0.35);border-radius:14px">
-        <div style="font-size:13px;font-weight:900;color:#FCA5A5;display:flex;align-items:center;gap:6px;margin-bottom:8px">
+      <div
+        style="margin:14px 0 10px 0;padding:12px 14px;background:linear-gradient(135deg,rgba(15,23,42,0.9),rgba(30,41,59,0.7));border:1.2px solid rgba(239,68,68,0.35);border-radius:14px">
+        <div
+          style="font-size:13px;font-weight:900;color:#FCA5A5;display:flex;align-items:center;gap:6px;margin-bottom:8px">
           🛡️ <span>Account &amp; Data Privacy</span>
         </div>
         <div style="font-size:11px;color:#94A3B8;line-height:1.4;margin-bottom:12px">
-          Manage your personal Sadhak profile. You have full control over your data in accordance with Google Play privacy policies.
+          Manage your personal Sadhak profile. You have full control over your data in accordance with Google Play
+          privacy policies.
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <button type="button" onclick="logoutUser()"
@@ -3899,15 +4106,20 @@
             🗑️ Delete Account &amp; Data
           </button>
         </div>
-        <div style="margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.06);display:flex;align-items:center;justify-content:space-between">
-          <a href="privacy.html" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;gap:6px;color:#38BDF8;font-size:11px;font-weight:700;text-decoration:none">
+        <div
+          style="margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.06);display:flex;align-items:center;justify-content:space-between">
+          <a href="privacy.html" target="_blank" rel="noopener noreferrer"
+            style="display:inline-flex;align-items:center;gap:6px;color:#38BDF8;font-size:11px;font-weight:700;text-decoration:none">
             📜 Read Official Privacy Policy &rarr;
           </a>
           <span style="font-size:10px;color:#64748B">Zero Ads · Zero Tracking</span>
         </div>
         <!-- Health & Fitness Medical Disclaimer -->
-        <div style="font-size:10px;color:#64748B;line-height:1.4;margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.06)">
-          ⚕️ <strong>Health Advisory:</strong> SuryaSarathi 108 provides yoga, breathing, and wellness routines for general physical fitness. It is not intended to replace professional medical advice, diagnosis, or treatment. Consult a physician before starting strenuous physical yoga.
+        <div
+          style="font-size:10px;color:#64748B;line-height:1.4;margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.06)">
+          ⚕️ <strong>Health Advisory:</strong> SuryaSarathi 108 provides yoga, breathing, and wellness routines for
+          general physical fitness. It is not intended to replace professional medical advice, diagnosis, or treatment.
+          Consult a physician before starting strenuous physical yoga.
         </div>
       </div>
 
@@ -4618,7 +4830,8 @@
         Vedic Health · Surya Namaskara · Privacy-First
       </div>
       <div style="font-size:10.5px;color:#94A3B8;text-align:center;margin-bottom:12px">
-        By continuing, you agree to our <a href="privacy.html" target="_blank" style="color:#38BDF8;text-decoration:underline">Privacy Policy &amp; Terms</a>
+        By continuing, you agree to our <a href="privacy.html" target="_blank"
+          style="color:#38BDF8;text-decoration:underline">Privacy Policy &amp; Terms</a>
       </div>
 
       <!-- Privacy Banner -->
@@ -4672,25 +4885,30 @@
         </div>
 
         <!-- Mandatory Vedic Health Profile (Age, Weight, Height) -->
-        <div style="background:rgba(245,158,11,0.08);border:1.5px solid rgba(245,158,11,0.35);border-radius:12px;padding:10px 12px;margin:2px 0;">
-          <div style="font-size:11px;font-weight:800;color:#FBBF24;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px;display:flex;align-items:center;gap:5px;">
+        <div
+          style="background:rgba(245,158,11,0.08);border:1.5px solid rgba(245,158,11,0.35);border-radius:12px;padding:10px 12px;margin:2px 0;">
+          <div
+            style="font-size:11px;font-weight:800;color:#FBBF24;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px;display:flex;align-items:center;gap:5px;">
             <span>⚖️ Mandatory Physical Profile</span>
           </div>
           <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
             <div>
-              <label style="font-size:10.5px;font-weight:700;color:#93C5FD;display:block;margin-bottom:3px">Age (Yrs) *</label>
+              <label style="font-size:10.5px;font-weight:700;color:#93C5FD;display:block;margin-bottom:3px">Age (Yrs)
+                *</label>
               <input type="number" id="auth-reg-age" placeholder="28" min="5" max="120"
                 style="width:100%;background:rgba(15,23,42,0.9);border:1px solid rgba(96,165,250,0.4);border-radius:8px;padding:8px 6px;color:#fff;font-size:13px;font-weight:800;outline:none;text-align:center"
                 required />
             </div>
             <div>
-              <label style="font-size:10.5px;font-weight:700;color:#93C5FD;display:block;margin-bottom:3px">Weight (kg) *</label>
+              <label style="font-size:10.5px;font-weight:700;color:#93C5FD;display:block;margin-bottom:3px">Weight (kg)
+                *</label>
               <input type="number" id="auth-reg-weight" placeholder="68" min="20" max="250" step="0.5"
                 style="width:100%;background:rgba(15,23,42,0.9);border:1px solid rgba(96,165,250,0.4);border-radius:8px;padding:8px 6px;color:#fff;font-size:13px;font-weight:800;outline:none;text-align:center"
                 required />
             </div>
             <div>
-              <label style="font-size:10.5px;font-weight:700;color:#93C5FD;display:block;margin-bottom:3px">Height (cm) *</label>
+              <label style="font-size:10.5px;font-weight:700;color:#93C5FD;display:block;margin-bottom:3px">Height (cm)
+                *</label>
               <input type="number" id="auth-reg-height" placeholder="172" min="60" max="250"
                 style="width:100%;background:rgba(15,23,42,0.9);border:1px solid rgba(96,165,250,0.4);border-radius:8px;padding:8px 6px;color:#fff;font-size:13px;font-weight:800;outline:none;text-align:center"
                 required />
@@ -4816,26 +5034,26 @@
   </div>
 
   <script>
-function switchAuthTab(tab) {
-  const regForm = document.getElementById("auth-reg-form");
-  const loginForm =        ument.getElementById("auth-login-form");
-  const tabReg = document.getElementById(      uth-tab-r        ;
-  const tabLogin = document.getElementById("aut        b-login");
-  const errEl = document.getElemen        d("auth-error-msg");
-  if (errEl) errEl.style.display = "none";
+    function switchAuthTab(tab) {
+      const regForm = document.getElementById("auth-reg-form");
+      const loginForm = ument.getElementById("auth-login-form");
+      const tabReg = document.getElementById(uth - tab - r        ;
+      const tabLogin = document.getElementById("aut        b-login");
+      const errEl = document.getElemen        d("auth-error-msg");
+      if (errEl) errEl.style.display = "none";
 
-  if (tab === "login") {
-    if (regForm) regForm        le.display = "none";
-    if (loginForm) loginForm.style.display = "flex";
-    if (tabLog      )     { tabLogin.stkground = "linear-gradient(135deg,#F59E0B,#D97706)"; tabLogin.style.color = "#000"; }
-    if (tabReg) { tabReg.style.background = "none"; tabReg.style.color = "#93C5FD"; }
-  } else {
-    if (loginForm) loginForm.style.display = "none";
-    if (regForm) regForm.style.display = "flex";
-    if (tabReg) { tabReg.style.background = "linear-gradient(135deg,#F59E0B,#D97706)"; tabReg.style.color = "#000"; }
-    if (tabLogin) { tabLogin.style.background = "none"; tabLogin.style.color = "#93C5FD"; }
-  }
-}
+      if (tab === "login") {
+        if (regForm) regForm        le.display = "none";
+        if (loginForm) loginForm.style.display = "flex";
+        if (tabLog) { tabLogin.stkground = "linear-gradient(135deg,#F59E0B,#D97706)"; tabLogin.style.color = "#000"; }
+        if (tabReg) { tabReg.style.background = "none"; tabReg.style.color = "#93C5FD"; }
+      } else {
+        if (loginForm) loginForm.style.display = "none";
+        if (regForm) regForm.style.display = "flex";
+        if (tabReg) { tabReg.style.background = "linear-gradient(135deg,#F59E0B,#D97706)"; tabReg.style.color = "#000"; }
+        if (tabLogin) { tabLogin.style.background = "none"; tabLogin.style.color = "#93C5FD"; }
+      }
+    }
   </script>
 
 
@@ -4911,19 +5129,19 @@ function switchAuthTab(tab) {
   <script src="manache-shlok.js"></script>
   <script src="settings-engine.js"></script>
   <script src="app.js"></script>
-<script>
-      (function() {
-        const timeInput = document.getElementById("cfg-alarm-time");
-        if (timeInput) {
-          timeInput.addEventListener("input", function() {
-            if (typeof updateAlarmButtonUI === "function") updateAlarmButtonUI();
-          });
-          timeInput.addEventListener("change", function() {
-            if (typeof updateAlarmButtonUI === "function") updateAlarmButtonUI();
-          });
-        }
-      })();
-    </script>
+  <script>
+    (function () {
+      const timeInput = document.getElementById("cfg-alarm-time");
+      if (timeInput) {
+        timeInput.addEventListener("input", function () {
+          if (typeof updateAlarmButtonUI === "function") updateAlarmButtonUI();
+        });
+        timeInput.addEventListener("change", function () {
+          if (typeof updateAlarmButtonUI === "function") updateAlarmButtonUI();
+        });
+      }
+    })();
+  </script>
 
 </body>
 

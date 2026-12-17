@@ -2887,19 +2887,397 @@ const PRANAYAMA_BASE = [
     id: "meditation",
     name: "Meditation", nameHi: "ध्यान", nameMr: "ध्यान",
     totalRounds: 1, secPerRound: 540,
-    desc: "Silent awareness — 9 minutes peaceful meditation",
-    descHi: "मौन ध्यान — 9 मिनट शांति",
-    descMr: "शांत ध्यान — ९ मिनिटे शांतता",
+    desc: "7 Chakra Beej Mantras — 9 minutes Deep Dhyana",
+    descHi: "७ चक्र बीज मंत्र — 9 मिनट गहरा ध्यान",
+    descMr: "७ चक्र बीज मंत्र — ९ मिनिटे सखोल ध्यान",
     steps: [
       { en: "Release all techniques. Hands on knees, palms facing up. Gently close your eyes.",
         hi: "सभी तकनीकें छोड़ दें। हाथ घुटनों पर। आँखें बंद करें।",
         mr: "सर्व तंत्रे सोडा. हात गुडघ्यांवर. डोळे बंद करा.", dur: 10, action: "setup" },
-      { en: "Observe your natural breath flow. Rest in pure awareness.",
-        hi: "प्राकृतिक श्वास को देखें। शांत रहें।",
-        mr: "नैसर्गिक श्वास पाहा. शांत राहा.", dur: 530, action: "meditate", count: 530, label: "🧘 Silent Awareness" }
+      { en: "Listen to the ascending 7 Chakra Beej Mantras over continuous meditative sound.",
+        hi: "निरंतर ध्यान संगीत के साथ ७ चक्र बीज मंत्रों का श्रवण करें।",
+        mr: "अखंड ध्यान संगीतासह ७ चक्र बीज मंत्रांचे श्रवण करा.", dur: 530, action: "meditate", label: "🧘 7 Chakra Deep Dhyana" }
     ]
   }
 ];
+
+/* ── Deep Dhyana 7-Chakra Beej Mantras + Continuous C-Drone BGM ── */
+const DHYANA_CHAKRAS = [
+  {
+    id: "lam", beej: "Lam", dev: "लं", color: "#EF4444", start: 0.00, dur: 2.45, petals: 4, windowSec: 76,
+    name: { en: "Muladhara (Root)", hi: "मूलाधार चक्र", mr: "मूलाधार चक्र" },
+    quality: { en: "Grounding", hi: "स्थिरता व आधार", mr: "स्थैर्य व भक्कमपणा" },
+    loc: { en: "Base of Spine · Stability & Inner Strength", hi: "रीढ़ का आधार · स्थिरता", mr: "मेरुदंडाचा तळ · स्थैर्य व आत्मबल" }
+  },
+  {
+    id: "vam", beej: "Vam", dev: "वं", color: "#FB923C", start: 2.63, dur: 2.40, petals: 6, windowSec: 76,
+    name: { en: "Svadhishthana (Sacral)", hi: "स्वाधिष्ठान चक्र", mr: "स्वाधिष्ठान चक्र" },
+    quality: { en: "Creativity", hi: "रचनात्मकता व प्रवाह", mr: "सर्जनशीलता व उत्साह" },
+    loc: { en: "Lower Abdomen · Flow & Vitality", hi: "नाभि के नीचे · सृजनशीलता", mr: "पोटाचा खालचा भाग · नवनिर्मिती" }
+  },
+  {
+    id: "ram", beej: "Ram", dev: "रं", color: "#FACC15", start: 5.21, dur: 1.87, petals: 10, windowSec: 76,
+    name: { en: "Manipura (Solar Plexus)", hi: "मणिपुर चक्र", mr: "मणिपूर चक्र" },
+    quality: { en: "Willpower", hi: "इच्छाशक्ति व तेज", mr: "इच्छाशक्ती व आत्मविश्वास" },
+    loc: { en: "Solar Plexus · Agni & Determination", hi: "नाभि केंद्र · अग्नि व संकल्प", mr: "नाभी केंद्र · तेज व दृढनिश्चय" }
+  },
+  {
+    id: "yam", beej: "Yam", dev: "यं", color: "#34D399", start: 7.26, dur: 2.40, petals: 12, windowSec: 76,
+    name: { en: "Anahata (Heart)", hi: "अनाहत चक्र", mr: "अनाहत चक्र" },
+    quality: { en: "Compassion", hi: "करुणा व प्रेम", mr: "करुणा व निस्वार्थ प्रेम" },
+    loc: { en: "Heart Center · Peace & Kindness", hi: "हृदय केंद्र · शांति व करुणा", mr: "हृदय केंद्र · शांती व करुणा" }
+  },
+  {
+    id: "ham", beej: "Ham", dev: "हं", color: "#38BDF8", start: 9.84, dur: 2.20, petals: 16, windowSec: 76,
+    name: { en: "Vishuddha (Throat)", hi: "विशुद्ध चक्र", mr: "विशुद्ध चक्र" },
+    quality: { en: "Truth", hi: "सत्य व शुद्ध वाणी", mr: "सत्य व निर्मळ वाणी" },
+    loc: { en: "Throat Center · Clarity & Expression", hi: "कंठ केंद्र · सत्य अभिव्यक्ति", mr: "कंठ केंद्र · स्पष्ट व सत्य वाणी" }
+  },
+  {
+    id: "om", beej: "Om", dev: "ॐ", color: "#818CF8", start: 12.22, dur: 2.80, petals: 2, windowSec: 75,
+    name: { en: "Ajna (Third Eye)", hi: "आज्ञा चक्र", mr: "आज्ञा चक्र" },
+    quality: { en: "Intuition", hi: "अंतर्दृष्टि व एकाग्रता", mr: "अंतर्ज्ञान व एकाग्रता" },
+    loc: { en: "Between Eyebrows · Insight & Focus", hi: "भ्रूमध्य · एकाग्रता व बोध", mr: "भुवयांमधील केंद्र · अंतर्ज्ञान" }
+  },
+  {
+    id: "aum", beej: "Aum", dev: "आँ", color: "#E879F9", start: 15.20, dur: 2.30, petals: 24, windowSec: 75,
+    name: { en: "Sahasrara (Crown)", hi: "सहस्रार चक्र", mr: "सहस्रार चक्र" },
+    quality: { en: "Higher Awareness", hi: "परम चेतना व समाधी", mr: "उच्च जाणीव व आत्मसाक्षात्कार" },
+    loc: { en: "Crown of Head · Pure Consciousness", hi: "मस्तक शिखर · दिव्य चेतना", mr: "मस्तक शिखर · शुद्ध चैतन्य" }
+  }
+];
+
+const DHYANA_MANTRA_REPEAT_SEC = 11;
+
+let dhyanaState = {
+  initialized: false,
+  deepMode: true,
+  activeIdx: 0,
+  chakraElapsed: 0,
+  remSec: 530,
+  loopTimer: null,
+  secTicker: null,
+  fbSliceTimer: null
+};
+
+let dhyanaAudio = {
+  ctx: null,
+  mantraBuf: null,
+  bgmBuf: null,
+  bgmSrc: null,
+  bgmGain: null,
+  curSrc: null,
+  fbMantra: null,
+  fbBgm: null,
+  loading: null
+};
+
+function makeChakraLotusSvg(color, petals) {
+  let pSvg = "";
+  const count = Math.min(16, petals);
+  for (let i = 0; i < count; i++) {
+    const ang = (i * 360) / count;
+    pSvg += `<ellipse cx="20" cy="7" rx="3.1" ry="6.2" fill="${color}" fill-opacity="0.35" stroke="${color}" stroke-width="1" transform="rotate(${ang} 20 20)"/>`;
+  }
+  return `<svg width="34" height="34" viewBox="0 0 40 40">${pSvg}<circle cx="20" cy="20" r="7.5" fill="${color}" fill-opacity="0.25" stroke="${color}" stroke-width="1.5"/><circle cx="20" cy="20" r="2.5" fill="#FFF"/></svg>`;
+}
+
+function fmtDhyanaMMSS(sec) {
+  const s = Math.max(0, Math.floor(sec));
+  return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+}
+
+async function ensureDhyanaBuffers() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return false;
+  if (!dhyanaAudio.ctx) dhyanaAudio.ctx = new AC();
+  if (dhyanaAudio.ctx.state === "suspended") await dhyanaAudio.ctx.resume();
+  if (dhyanaAudio.mantraBuf && dhyanaAudio.bgmBuf) return true;
+  if (!dhyanaAudio.loading) {
+    dhyanaAudio.loading = (async () => {
+      const [mRes, bRes] = await Promise.all([
+        fetch("./audio/dhyana/chakra_mantras.mp3"),
+        fetch("./audio/dhyana/chakra_bgm_loop.mp3")
+      ]);
+      const [mAb, bAb] = await Promise.all([mRes.arrayBuffer(), bRes.arrayBuffer()]);
+      dhyanaAudio.mantraBuf = await dhyanaAudio.ctx.decodeAudioData(mAb);
+      dhyanaAudio.bgmBuf = await dhyanaAudio.ctx.decodeAudioData(bAb);
+      return true;
+    })().catch(() => false).finally(() => { dhyanaAudio.loading = null; });
+  }
+  return dhyanaAudio.loading;
+}
+
+async function startDhyanaBgm() {
+  if (voiceMuted || !pranaState.active || pranaState.paused) return;
+  if (dhyanaAudio.bgmSrc) return; // Continuous loop already active
+  try {
+    const ok = await ensureDhyanaBuffers();
+    if (!pranaState.active || pranaState.paused || voiceMuted) return;
+    if (ok && dhyanaAudio.ctx && dhyanaAudio.bgmBuf && !dhyanaAudio.bgmSrc) {
+      const g = dhyanaAudio.ctx.createGain();
+      const t = dhyanaAudio.ctx.currentTime;
+      g.gain.setValueAtTime(0.01, t);
+      g.gain.linearRampToValueAtTime(0.72, t + 1.2);
+      const src = dhyanaAudio.ctx.createBufferSource();
+      src.buffer = dhyanaAudio.bgmBuf;
+      src.loop = true;
+      src.connect(g);
+      g.connect(dhyanaAudio.ctx.destination);
+      src.start(0);
+      dhyanaAudio.bgmGain = g;
+      dhyanaAudio.bgmSrc = src;
+      return;
+    }
+  } catch (e) {}
+  if (!dhyanaAudio.fbBgm) {
+    dhyanaAudio.fbBgm = new Audio("./audio/dhyana/chakra_bgm_loop.mp3");
+    dhyanaAudio.fbBgm.loop = true;
+    dhyanaAudio.fbBgm.volume = 0.65;
+  }
+  dhyanaAudio.fbBgm.play().catch(() => {});
+}
+
+function stopDhyanaMantraOnly() {
+  if (dhyanaState.loopTimer) { clearTimeout(dhyanaState.loopTimer); dhyanaState.loopTimer = null; }
+  if (dhyanaState.fbSliceTimer) { clearTimeout(dhyanaState.fbSliceTimer); dhyanaState.fbSliceTimer = null; }
+  if (dhyanaAudio.curSrc) { try { dhyanaAudio.curSrc.stop(); } catch (e) {} dhyanaAudio.curSrc = null; }
+  if (dhyanaAudio.fbMantra) { try { dhyanaAudio.fbMantra.pause(); } catch (e) {} }
+}
+
+function stopDhyanaAudio() {
+  stopDhyanaMantraOnly();
+  if (dhyanaAudio.bgmSrc) { try { dhyanaAudio.bgmSrc.stop(); } catch (e) {} dhyanaAudio.bgmSrc = null; dhyanaAudio.bgmGain = null; }
+  if (dhyanaAudio.fbBgm) { try { dhyanaAudio.fbBgm.pause(); } catch (e) {} }
+}
+
+function resetDhyanaState() {
+  stopDhyanaAudio();
+  if (dhyanaState.secTicker) { clearInterval(dhyanaState.secTicker); dhyanaState.secTicker = null; }
+  const card = document.querySelector(".prana-step-card");
+  if (card) card.classList.remove("dhyana-card");
+  dhyanaState.initialized = false;
+  dhyanaState.activeIdx = 0;
+  dhyanaState.chakraElapsed = 0;
+  dhyanaState.remSec = 530;
+}
+
+async function triggerDhyanaMantra(idx) {
+  stopDhyanaMantraOnly();
+  if (voiceMuted || !pranaState.active || pranaState.paused) return;
+  const c = DHYANA_CHAKRAS[idx];
+  if (!c) return;
+  try {
+    const ok = await ensureDhyanaBuffers();
+    if (!pranaState.active || pranaState.paused || voiceMuted) return;
+    if (ok && dhyanaAudio.ctx && dhyanaAudio.mantraBuf) {
+      const g = dhyanaAudio.ctx.createGain();
+      g.gain.value = 0.85;
+      const s = dhyanaAudio.ctx.createBufferSource();
+      s.buffer = dhyanaAudio.mantraBuf;
+      s.connect(g);
+      g.connect(dhyanaAudio.ctx.destination);
+      s.start(0, c.start, c.dur);
+      dhyanaAudio.curSrc = s;
+      return;
+    }
+  } catch (e) {}
+  if (!dhyanaAudio.fbMantra) dhyanaAudio.fbMantra = new Audio("./audio/dhyana/chakra_mantras.mp3");
+  dhyanaAudio.fbMantra.currentTime = c.start;
+  dhyanaAudio.fbMantra.play().catch(() => {});
+  dhyanaState.fbSliceTimer = setTimeout(() => {
+    if (dhyanaAudio.fbMantra) { try { dhyanaAudio.fbMantra.pause(); } catch (e) {} }
+  }, Math.round(c.dur * 1000));
+}
+
+function updateDhyanaChakraUI() {
+  const stage = document.getElementById("dhyana-stage");
+  if (!stage) return;
+  const lang = cfg.pranaLang || "en";
+  const ac = DHYANA_CHAKRAS[dhyanaState.activeIdx];
+
+  const banner = document.getElementById("dhyana-active-banner");
+  const beejEl = document.getElementById("dhyana-active-beej");
+  const descEl = document.getElementById("dhyana-active-desc");
+  if (banner) {
+    banner.style.borderColor = ac.color;
+    banner.style.boxShadow = `0 0 18px ${ac.color}33`;
+  }
+  if (beejEl) {
+    beejEl.style.color = ac.color;
+    beejEl.textContent = `${ac.dev} · ${ac.beej.toUpperCase()} — ${ac.quality[lang] || ac.quality.en}`;
+  }
+  if (descEl) {
+    descEl.textContent = `${ac.name[lang] || ac.name.en} · ${ac.loc[lang] || ac.loc.en}`;
+  }
+
+  document.querySelectorAll(".dhyana-chakra-row").forEach(row => {
+    const rowIdx = parseInt(row.dataset.idx, 10);
+    const c = DHYANA_CHAKRAS[rowIdx];
+    const isAct = rowIdx === dhyanaState.activeIdx;
+    row.classList.toggle("active", isAct);
+    row.style.borderColor = isAct ? c.color : "rgba(255,255,255,0.12)";
+    row.style.boxShadow = isAct ? `0 0 14px ${c.color}40` : "none";
+  });
+
+  const progEl = document.getElementById("dhyana-prog-fill");
+  if (progEl) progEl.style.width = Math.round(((dhyanaState.activeIdx + 1) / 7) * 100) + "%";
+
+  const cLbl = document.getElementById("dhyana-timer-lbl");
+  const sLbl = document.getElementById("dhyana-session-lbl");
+  if (cLbl) {
+    cLbl.textContent = dhyanaState.deepMode
+      ? `🧘 ${ac.beej} · ${String(dhyanaState.chakraElapsed).padStart(2, "0")}s / ${ac.windowSec}s`
+      : `🔁 Quick Loop · ${ac.beej} (${dhyanaState.activeIdx + 1}/7)`;
+  }
+  if (sLbl) {
+    sLbl.textContent = `${fmtDhyanaMMSS(dhyanaState.remSec)} · ${voiceMuted ? "🔇 Muted" : "🎵 BGM Non-Stop"}`;
+  }
+  const modeBtn = document.getElementById("dhyana-mode-btn");
+  if (modeBtn) {
+    modeBtn.textContent = dhyanaState.deepMode ? "🧘 Deep Dhyana (~76s)" : "🔁 Quick Ascending";
+  }
+}
+
+function renderDhyanaChakraUI() {
+  const stepCardEl = document.getElementById("prana-step");
+  if (!stepCardEl) return;
+  const parentCard = stepCardEl.closest(".prana-step-card");
+  if (parentCard) parentCard.classList.add("dhyana-card");
+  const lang = cfg.pranaLang || "en";
+  const displayOrder = [...DHYANA_CHAKRAS].reverse();
+  const rowsHtml = displayOrder.map(c => {
+    const ascIdx = DHYANA_CHAKRAS.findIndex(x => x.id === c.id);
+    return `
+      <div class="dhyana-chakra-row" data-idx="${ascIdx}" onclick="selectDhyanaChakra(${ascIdx})">
+        <div class="dhyana-beej-col" style="color:${c.color}">
+          ${c.beej}
+          <span class="dhyana-beej-dev">${c.dev}</span>
+        </div>
+        <div class="dhyana-lotus-wrap" style="color:${c.color}">
+          ${makeChakraLotusSvg(c.color, c.petals)}
+        </div>
+        <div>
+          <div class="dhyana-qual-main">${c.quality[lang] || c.quality.en}</div>
+          <div class="dhyana-qual-sub">${c.name[lang] || c.name.en}</div>
+        </div>
+      </div>
+    `;
+  }).join("");
+
+  stepCardEl.innerHTML = `
+    <div class="dhyana-stage" id="dhyana-stage">
+      <div class="dhyana-active-banner" id="dhyana-active-banner">
+        <div class="dhyana-active-beej" id="dhyana-active-beej"></div>
+        <div class="dhyana-active-desc" id="dhyana-active-desc"></div>
+      </div>
+      <div class="dhyana-chakra-stack">${rowsHtml}</div>
+      <div class="dhyana-timer-row">
+        <span id="dhyana-timer-lbl">🧘 Lam · 00s / 76s</span>
+        <span id="dhyana-session-lbl">08:50 · 🎵 BGM Non-Stop</span>
+      </div>
+      <div class="dhyana-prog-wrap"><div class="dhyana-prog-fill" id="dhyana-prog-fill"></div></div>
+      <div class="dhyana-ctrl-row">
+        <button class="dhyana-mini-btn" id="dhyana-mode-btn" onclick="toggleDhyanaMode()">🧘 Deep Dhyana (~76s)</button>
+        <button class="dhyana-mini-btn next" onclick="nextDhyanaChakra()">⏭ Next Chakra</button>
+      </div>
+    </div>
+  `;
+  updateDhyanaChakraUI();
+}
+
+function scheduleQuickDhyanaStep() {
+  stopDhyanaMantraOnly();
+  if (!pranaState.active || pranaState.paused || dhyanaState.deepMode) return;
+  const c = DHYANA_CHAKRAS[dhyanaState.activeIdx];
+  triggerDhyanaMantra(dhyanaState.activeIdx);
+  dhyanaState.loopTimer = setTimeout(() => {
+    if (!pranaState.active || pranaState.paused || dhyanaState.deepMode) return;
+    dhyanaState.activeIdx = (dhyanaState.activeIdx + 1) % DHYANA_CHAKRAS.length;
+    updateDhyanaChakraUI();
+    scheduleQuickDhyanaStep();
+  }, Math.round((c.dur + 0.18) * 1000));
+}
+
+function startDhyanaTicker() {
+  if (dhyanaState.secTicker) clearInterval(dhyanaState.secTicker);
+  dhyanaState.secTicker = setInterval(() => {
+    if (!pranaState.active || pranaState.paused) return;
+    dhyanaState.remSec--;
+    if (dhyanaState.remSec <= 0) {
+      resetDhyanaState();
+      advancePranaStep();
+      return;
+    }
+    if (dhyanaState.deepMode) {
+      dhyanaState.chakraElapsed++;
+      const ac = DHYANA_CHAKRAS[dhyanaState.activeIdx];
+      if (dhyanaState.chakraElapsed >= ac.windowSec) {
+        dhyanaState.activeIdx = (dhyanaState.activeIdx + 1) % DHYANA_CHAKRAS.length;
+        dhyanaState.chakraElapsed = 0;
+        triggerDhyanaMantra(dhyanaState.activeIdx);
+      } else if (dhyanaState.chakraElapsed % DHYANA_MANTRA_REPEAT_SEC === 0 &&
+                 dhyanaState.chakraElapsed <= ac.windowSec - 4) {
+        triggerDhyanaMantra(dhyanaState.activeIdx);
+      }
+    }
+    updateDhyanaChakraUI();
+  }, 1000);
+}
+
+function startOrResumeDhyanaSession(step) {
+  updatePranaGuideLockButton(true);
+  if (!dhyanaState.initialized) {
+    dhyanaState.initialized = true;
+    dhyanaState.activeIdx = 0;
+    dhyanaState.chakraElapsed = 0;
+    dhyanaState.remSec = (step && step.dur) || 530;
+  }
+  if (!document.getElementById("dhyana-stage")) {
+    renderDhyanaChakraUI();
+  } else {
+    updateDhyanaChakraUI();
+  }
+  startDhyanaBgm();
+  if (dhyanaState.deepMode) {
+    triggerDhyanaMantra(dhyanaState.activeIdx);
+  } else {
+    scheduleQuickDhyanaStep();
+  }
+  startDhyanaTicker();
+}
+
+function selectDhyanaChakra(idx) {
+  if (!pranaState.active || pranaState.paused) return;
+  dhyanaState.activeIdx = Math.max(0, Math.min(DHYANA_CHAKRAS.length - 1, idx));
+  dhyanaState.chakraElapsed = 0;
+  updateDhyanaChakraUI();
+  startDhyanaBgm();
+  if (dhyanaState.deepMode) {
+    triggerDhyanaMantra(dhyanaState.activeIdx);
+  } else {
+    scheduleQuickDhyanaStep();
+  }
+}
+
+function nextDhyanaChakra() {
+  selectDhyanaChakra((dhyanaState.activeIdx + 1) % DHYANA_CHAKRAS.length);
+}
+
+function toggleDhyanaMode() {
+  dhyanaState.deepMode = !dhyanaState.deepMode;
+  dhyanaState.chakraElapsed = 0;
+  updateDhyanaChakraUI();
+  if (pranaState.active && !pranaState.paused) {
+    stopDhyanaMantraOnly();
+    startDhyanaBgm();
+    if (dhyanaState.deepMode) {
+      triggerDhyanaMantra(dhyanaState.activeIdx);
+    } else {
+      scheduleQuickDhyanaStep();
+    }
+  }
+}
 
 // Runtime state
 let pranaState = {
@@ -2922,6 +3300,7 @@ function pranaSessionMs() {
 }
 
 function showPranayama() {
+  resetDhyanaState();
   pranaState.phaseIdx   = 0;
   pranaState.stepIdx    = 0;
   pranaState.roundNum   = 1;
@@ -3382,6 +3761,16 @@ function startPranaStep() {
     return;
   }
 
+  // Deep Dhyana 7-Chakra Beej Mantras stage (9-min session with continuous BGM)
+  if(step.action === "meditate") {
+    document.getElementById("prana-step-num").textContent =
+      lang === "hi" ? "७ चक्र ध्यान · निरंतर संगीत" :
+      lang === "mr" ? "७ चक्र ध्यान · अखंड संगीत" :
+      "7 Chakra Dhyana · Continuous BGM";
+    startOrResumeDhyanaSession(step);
+    return;
+  }
+
   // ═════════════════════════════════════════════════════════════
   // ACTION STEP (Inhale, Hold, Exhale, Stroke, Humming, Rest):
   // Round 1: Speak full instructions with Inhale/Hold/Exhale, then number count
@@ -3669,6 +4058,7 @@ function startPranaClocks() {
 
 function nextPranaPhase() {
   clearPranaTimers();
+  resetDhyanaState();
   qClear();
   try { if(window.speechSynthesis) window.speechSynthesis.cancel(); } catch(e){}
   pranaState.phaseIdx++;
@@ -3680,6 +4070,7 @@ function nextPranaPhase() {
 
 function endPranayama() {
   clearPranaTimers();
+  resetDhyanaState();
   const elapsedMs = pranaElapsedTotalMs();
   pranaState.active = false;
   // Note: releaseWakeLock() will be called when user closes the Pranayama view so screen stays on till end
@@ -3737,6 +4128,8 @@ function pauseResumePrana() {
   if(pranaState.paused) {
     pranaState.pauseAt = Date.now();
     clearPranaTimers();
+    stopDhyanaAudio();
+    if (dhyanaState.secTicker) { clearInterval(dhyanaState.secTicker); dhyanaState.secTicker = null; }
     try { window.speechSynthesis.cancel(); } catch(e){}
     btn.textContent = "▶ Resume";
     updatePranaGuideLockButton(false); // Unlocked when paused
@@ -3760,6 +4153,7 @@ function skipPranaPhase() {
 
 function closePranayama() {
   clearPranaTimers();
+  resetDhyanaState();
   try { window.speechSynthesis.cancel(); } catch(e){}
   let elapsedMs = 0;
   if(pranaState.active) {
@@ -3855,7 +4249,18 @@ const voiceBtn = document.getElementById("voice-btn");
 if(voiceBtn) voiceBtn.addEventListener("click",()=>{
   voiceMuted=!voiceMuted; cfg.voiceOn=!voiceMuted;
   saveAll(); render();
-  if(!voiceMuted) { qClear(); speakMantra("ॐ"); } else { qClear(); }
+  if(!voiceMuted) {
+    qClear();
+    speakMantra("ॐ");
+    if (pranaState.active && !pranaState.paused && dhyanaState.initialized) {
+      startDhyanaBgm();
+      updateDhyanaChakraUI();
+    }
+  } else {
+    qClear();
+    stopDhyanaAudio();
+    if (dhyanaState.initialized) updateDhyanaChakraUI();
+  }
 });
 
 // CHART TABS — 7d / 14d / 21d / all day-window switchers
