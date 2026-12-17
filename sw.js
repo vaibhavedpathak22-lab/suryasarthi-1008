@@ -1,7 +1,7 @@
-/* Service Worker — surya-v168
+/* Service Worker — surya-v169
    Forces immediate activation so new files are served right away.
    Cache-busted by version string in cache name. */
-const C = "surya-v168";
+const C = "surya-v169";
 const A = [
   "./", "./index.html",
   "./privacy.html", "./app.js",

@@ -2887,16 +2887,16 @@ const PRANAYAMA_BASE = [
     id: "meditation",
     name: "Meditation", nameHi: "ध्यान", nameMr: "ध्यान",
     totalRounds: 1, secPerRound: 540,
-    desc: "7 Chakra Beej Mantras — 9 minutes Deep Dhyana",
-    descHi: "७ चक्र बीज मंत्र — 9 मिनट गहरा ध्यान",
-    descMr: "७ चक्र बीज मंत्र — ९ मिनिटे सखोल ध्यान",
+    desc: "7 Chakra Beej Mantras — 9 minutes auto-repeat Dhyana",
+    descHi: "७ चक्र बीज मंत्र — 9 मिनट निरंतर पुनरावृत्ती ध्यान",
+    descMr: "७ चक्र बीज मंत्र — ९ मिनिटे अखंड पुनरावृत्ती ध्यान",
     steps: [
       { en: "Release all techniques. Hands on knees, palms facing up. Gently close your eyes.",
         hi: "सभी तकनीकें छोड़ दें। हाथ घुटनों पर। आँखें बंद करें।",
         mr: "सर्व तंत्रे सोडा. हात गुडघ्यांवर. डोळे बंद करा.", dur: 10, action: "setup" },
-      { en: "Listen to the ascending 7 Chakra Beej Mantras over continuous meditative sound.",
-        hi: "निरंतर ध्यान संगीत के साथ ७ चक्र बीज मंत्रों का श्रवण करें।",
-        mr: "अखंड ध्यान संगीतासह ७ चक्र बीज मंत्रांचे श्रवण करा.", dur: 530, action: "meditate", label: "🧘 7 Chakra Deep Dhyana" }
+      { en: "7 Chakra Beej Mantras auto-repeat continuously over soothing meditative music for the full 9-minute Dhyana.",
+        hi: "निरंतर ध्यान संगीत के साथ ७ चक्र बीज मंत्र पूरे 9 मिनट तक स्वतः दोहराए जाएंगे।",
+        mr: "अखंड ध्यान संगीतासह ७ चक्र बीज मंत्र संपूर्ण ९ मिनिटे आपोआप पुन्हा वाजतील.", dur: 530, action: "meditate", label: "🧘 7 Chakra Auto-Repeat Dhyana" }
     ]
   }
 ];
@@ -2951,8 +2951,9 @@ const DHYANA_MANTRA_REPEAT_SEC = 11;
 
 let dhyanaState = {
   initialized: false,
-  deepMode: true,
+  deepMode: false, // Default: auto-repeat 7 Chakra mantras (~18s cycles) over continuous BGM for full 9-min session
   activeIdx: 0,
+  cycleNum: 1,
   chakraElapsed: 0,
   remSec: 530,
   loopTimer: null,
@@ -3058,6 +3059,7 @@ function resetDhyanaState() {
   if (card) card.classList.remove("dhyana-card");
   dhyanaState.initialized = false;
   dhyanaState.activeIdx = 0;
+  dhyanaState.cycleNum = 1;
   dhyanaState.chakraElapsed = 0;
   dhyanaState.remSec = 530;
 }
@@ -3128,14 +3130,14 @@ function updateDhyanaChakraUI() {
   if (cLbl) {
     cLbl.textContent = dhyanaState.deepMode
       ? `🧘 ${ac.beej} · ${String(dhyanaState.chakraElapsed).padStart(2, "0")}s / ${ac.windowSec}s`
-      : `🔁 Quick Loop · ${ac.beej} (${dhyanaState.activeIdx + 1}/7)`;
+      : `🔁 Cycle ${dhyanaState.cycleNum} · ${ac.beej} (${dhyanaState.activeIdx + 1}/7)`;
   }
   if (sLbl) {
     sLbl.textContent = `${fmtDhyanaMMSS(dhyanaState.remSec)} · ${voiceMuted ? "🔇 Muted" : "🎵 BGM Non-Stop"}`;
   }
   const modeBtn = document.getElementById("dhyana-mode-btn");
   if (modeBtn) {
-    modeBtn.textContent = dhyanaState.deepMode ? "🧘 Deep Dhyana (~76s)" : "🔁 Quick Ascending";
+    modeBtn.textContent = dhyanaState.deepMode ? "🧘 Deep Dhyana (~76s)" : "🔁 Auto-Repeat (9 Min)";
   }
 }
 
@@ -3173,12 +3175,12 @@ function renderDhyanaChakraUI() {
       </div>
       <div class="dhyana-chakra-stack">${rowsHtml}</div>
       <div class="dhyana-timer-row">
-        <span id="dhyana-timer-lbl">🧘 Lam · 00s / 76s</span>
+        <span id="dhyana-timer-lbl">🔁 Cycle 1 · Lam (1/7)</span>
         <span id="dhyana-session-lbl">08:50 · 🎵 BGM Non-Stop</span>
       </div>
       <div class="dhyana-prog-wrap"><div class="dhyana-prog-fill" id="dhyana-prog-fill"></div></div>
       <div class="dhyana-ctrl-row">
-        <button class="dhyana-mini-btn" id="dhyana-mode-btn" onclick="toggleDhyanaMode()">🧘 Deep Dhyana (~76s)</button>
+        <button class="dhyana-mini-btn" id="dhyana-mode-btn" onclick="toggleDhyanaMode()">🔁 Auto-Repeat (9 Min)</button>
         <button class="dhyana-mini-btn next" onclick="nextDhyanaChakra()">⏭ Next Chakra</button>
       </div>
     </div>
@@ -3193,7 +3195,9 @@ function scheduleQuickDhyanaStep() {
   triggerDhyanaMantra(dhyanaState.activeIdx);
   dhyanaState.loopTimer = setTimeout(() => {
     if (!pranaState.active || pranaState.paused || dhyanaState.deepMode) return;
-    dhyanaState.activeIdx = (dhyanaState.activeIdx + 1) % DHYANA_CHAKRAS.length;
+    const nextIdx = (dhyanaState.activeIdx + 1) % DHYANA_CHAKRAS.length;
+    if (nextIdx === 0) dhyanaState.cycleNum++;
+    dhyanaState.activeIdx = nextIdx;
     updateDhyanaChakraUI();
     scheduleQuickDhyanaStep();
   }, Math.round((c.dur + 0.18) * 1000));
@@ -3230,6 +3234,7 @@ function startOrResumeDhyanaSession(step) {
   if (!dhyanaState.initialized) {
     dhyanaState.initialized = true;
     dhyanaState.activeIdx = 0;
+    dhyanaState.cycleNum = 1;
     dhyanaState.chakraElapsed = 0;
     dhyanaState.remSec = (step && step.dur) || 530;
   }
@@ -3761,12 +3766,12 @@ function startPranaStep() {
     return;
   }
 
-  // Deep Dhyana 7-Chakra Beej Mantras stage (9-min session with continuous BGM)
+  // Dhyana 7-Chakra Beej Mantras stage (9-min session with auto-repeat + continuous BGM)
   if(step.action === "meditate") {
     document.getElementById("prana-step-num").textContent =
-      lang === "hi" ? "७ चक्र ध्यान · निरंतर संगीत" :
-      lang === "mr" ? "७ चक्र ध्यान · अखंड संगीत" :
-      "7 Chakra Dhyana · Continuous BGM";
+      lang === "hi" ? "७ चक्र ध्यान · निरंतर पुनरावृत्ती" :
+      lang === "mr" ? "७ चक्र ध्यान · अखंड पुनरावृत्ती" :
+      "7 Chakra Dhyana · Auto-Repeat";
     startOrResumeDhyanaSession(step);
     return;
   }
